@@ -70,7 +70,8 @@ globs:
 - **Architecture**: contratos OpenSpec y criterios de aceptación.
 - **Implementation**: implementación según tasks/spec/design.
 - **Testing**: verificación y cobertura donde corresponda.
-- **Install & Settings**: entorno, tooling y documentación de mapa del repo (ver `40-install-settings.mdc`).
+- **Settings & Repair**: entorno de desarrollo, reparación de configuración e instalación de dependencias (ver `70-settings-repair.mdc`); no desarrolla la PWA.
+- **Install & Settings** (legacy): redirige a Settings & Repair (`40-install-settings.mdc` → `70-settings-repair.mdc`).
 
 ## Comunicación en commits/PRs (si aplica)
 - Commits descriptivos por unidad de trabajo.

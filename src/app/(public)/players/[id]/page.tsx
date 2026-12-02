@@ -28,22 +28,34 @@ export default async function PlayerDetailPage({
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) redirect('/login');
 
-    // Idioma usuario
-    const { data: me } = await supabase
-    .from('users')
-    .select('locale, status')
-    .eq('id', user.id)
-    .maybeSingle();
+    const now = new Date();
+    const y = now.getFullYear();
+    const aug1 = new Date(y, 7, 1); // 1 agosto
+    const startYear = now >= aug1 ? y : y - 1;
+    const endYear = startYear + 1;
+
+    const [meResult, playerResult, seasonResult] = await Promise.all([
+        supabase.from('users').select('locale, status').eq('id', user.id).maybeSingle(),
+        supabase
+            .from('players')
+            .select('id, full_name, created_at, user_id')
+            .eq('id', id)
+            .eq('user_id', user.id)
+            .maybeSingle(),
+        supabase
+            .from('seasons')
+            .select('id, year_start, year_end')
+            .eq('year_start', startYear)
+            .eq('year_end', endYear)
+            .maybeSingle(),
+    ]);
+
+    const me = meResult.data;
     const { t, locale: appLocale } = await tServer(me?.locale || undefined);
     const intlLocale = intlLocaleTag(appLocale);
 
-    // Jugador
-    const { data: player, error: pErr } = await supabase
-    .from('players')
-    .select('id, full_name, created_at, user_id')
-    .eq('id', id)
-    .eq('user_id', user.id) // RLS amistoso
-    .maybeSingle();
+    const player = playerResult.data;
+    const pErr = playerResult.error;
 
     const canUseNextImage = (u: string | null | undefined) =>
     !!u && (/^https?:\/\//i.test(u) || u.startsWith('/'));
@@ -64,68 +76,59 @@ export default async function PlayerDetailPage({
     }
     if (!player) notFound();
 
-    // ---------- Temporada vigente por fecha ----------
-    const now = new Date();
-    const y = now.getFullYear();
-    const aug1 = new Date(y, 7, 1); // 1 agosto
-    const startYear = now >= aug1 ? y : y - 1;
-    const endYear = startYear + 1;
-
-    const { data: currentSeason } = await supabase
-    .from('seasons')
-    .select('id, year_start, year_end')
-    .eq('year_start', startYear)
-    .eq('year_end', endYear)
-    .maybeSingle();
-
+    const currentSeason = seasonResult.data;
     const currentSeasonId = currentSeason?.id ?? null;
-
-    // Avatar de temporada vigente
-    const { data: psCurrent } = currentSeasonId
-    ? await supabase
-        .from('player_seasons')
-        .select('avatar, season_id')
-        .eq('player_id', player.id)
-        .eq('season_id', currentSeasonId)
-        .maybeSingle()
-    : { data: null as any };
-
-    const avatarUrl = psCurrent?.avatar || null;
 
     //Límite competiciones
     const MAX_COMP = LIMITS.COMPETITION_NUM_MAX_BY_SEASON;
 
-    // Competiciones de la temporada vigente (con nombres por FK)
-    const competitions = currentSeasonId
-    ? (
-        await supabase
-          .from('competitions')
-          .select(`
+    const competitionsQuery = currentSeasonId
+        ? supabase
+            .from('competitions')
+            .select(`
             id, name, created_at,
             sport:sports(name),
             club:clubs(name),
             team:teams(name)
           `)
-          .eq('player_id', player.id)
-          .eq('season_id', currentSeasonId)
-          .order('created_at', { ascending: false })
-          .limit(MAX_COMP)
-      ).data ?? []
-    : [];
-    
-    const compCount = competitions.length;
-    const reachedMax = compCount >= MAX_COMP;
+            .eq('player_id', player.id)
+            .eq('season_id', currentSeasonId)
+            .order('created_at', { ascending: false })
+            .limit(MAX_COMP)
+        : Promise.resolve({ data: [] as any[] });
 
-    // Todas las temporadas del jugador con join a seasons
-    const { data: seasonsAll } = await supabase
-    .from('player_seasons')
-    .select(`
+    const psCurrentQuery = currentSeasonId
+        ? supabase
+            .from('player_seasons')
+            .select('avatar, season_id')
+            .eq('player_id', player.id)
+            .eq('season_id', currentSeasonId)
+            .maybeSingle()
+        : Promise.resolve({ data: null as any });
+
+    const seasonsAllQuery = supabase
+        .from('player_seasons')
+        .select(`
       season_id,
       created_at,
       s:seasons(year_start, year_end)
     `)
-    .eq('player_id', player.id)
-    .order('created_at', { ascending: false });
+        .eq('player_id', player.id)
+        .order('created_at', { ascending: false });
+
+    const [psCurrentResult, competitionsResult, seasonsAllResult] = await Promise.all([
+        psCurrentQuery,
+        competitionsQuery,
+        seasonsAllQuery,
+    ]);
+
+    const avatarUrl = psCurrentResult.data?.avatar || null;
+    const competitions = competitionsResult.data ?? [];
+    
+    const compCount = competitions.length;
+    const reachedMax = compCount >= MAX_COMP;
+
+    const seasonsAll = seasonsAllResult.data;
 
     // Temporadas anteriores = todas menos la vigente
     const previousSeasons = (seasonsAll || []).filter(s => s.season_id !== currentSeasonId);
@@ -147,8 +150,7 @@ export default async function PlayerDetailPage({
 
         const { data: matchesData, error: matchesErr } = await supabase
         .from('matches') // ajusta si tu tabla se llama distinto
-        .select('competition_id')
-        .eq('player_id', player.id)
+        .select('competition_id')        .eq('player_id', player.id)
         .eq('season_id', currentSeasonId)
         .in('competition_id', compIds);
 

@@ -42,17 +42,8 @@ export default function ServiceWorkerRegistrar() {
       window.addEventListener("load", register, { once: true });
     }
 
-    let refreshing = false;
-    const onControllerChange = () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-
-    return () => {
-      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-    };
+    // No forzar reload en controllerchange: el soft navigation de Next
+    // sigue válido; el nuevo SW aplica en la siguiente visita o hard refresh.
   }, []);
 
   return null;

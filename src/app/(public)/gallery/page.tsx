@@ -76,6 +76,22 @@ export default function MyGalleryPage() {
     if (nextBatch.length === 0) return;
 
     const matchIds = nextBatch.map(m => m.id);
+
+    // Completa metadatos si el lote solo traía placeholders (paginación)
+    const needsMeta = nextBatch.some((m) => m.rival_team_name == null && m.date_at == null);
+    let resolvedBatch = nextBatch;
+    if (needsMeta) {
+      const { data: metaRows } = await supabase
+        .from('matches')
+        .select('id, rival_team_name, date_at, player_id, competition_id')
+        .in('id', matchIds);
+      const byId = new Map((metaRows || []).map((m) => [m.id, m as MatchInfo]));
+      resolvedBatch = nextBatch.map((m) => byId.get(m.id) ?? m);
+      setAllMatches((prev) =>
+        prev.map((m) => byId.get(m.id) ?? m),
+      );
+    }
+
     const { data: mediaRows, error: mediaErr } = await supabase
       .from('match_media')
       .select('id, kind, storage_path, google_drive_file_id, device_uri, mime_type, taken_at, created_at, match_id')
@@ -92,7 +108,7 @@ export default function MyGalleryPage() {
       mediaByMatch[row.match_id].push(row);
     }
 
-    const newGroups: MatchGroup[] = nextBatch.map(match => ({
+    const newGroups: MatchGroup[] = resolvedBatch.map(match => ({
       match,
       media: mediaByMatch[match.id] || [],
     }));
@@ -122,16 +138,27 @@ export default function MyGalleryPage() {
       }
       userIdRef.current = user.id;
 
-      // Get all distinct match_ids that have media for this user
+      // Cap + orden: no volcar todos los match_id; dedupe en cliente y carga por páginas
+      const MEDIA_ID_SCAN_CAP = 400;
       const { data: matchMediaIds, error: err1 } = await supabase
         .from('match_media')
-        .select('match_id')
-        .eq('user_id', user.id);
+        .select('match_id, taken_at, created_at')
+        .eq('user_id', user.id)
+        .order('taken_at', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .limit(MEDIA_ID_SCAN_CAP);
 
       if (!mounted) return;
       if (err1) { setError(err1.message); setLoading(false); return; }
 
-      const uniqueMatchIds = [...new Set((matchMediaIds || []).map((r: any) => r.match_id as string))];
+      const uniqueMatchIds: string[] = [];
+      const seen = new Set<string>();
+      for (const row of matchMediaIds || []) {
+        const mid = (row as { match_id: string }).match_id;
+        if (!mid || seen.has(mid)) continue;
+        seen.add(mid);
+        uniqueMatchIds.push(mid);
+      }
 
       if (uniqueMatchIds.length === 0) {
         setAllMatches([]);
@@ -139,17 +166,31 @@ export default function MyGalleryPage() {
         return;
       }
 
-      // Get match details ordered by date descending
+      // Solo metadatos de la primera página; el resto se pide al paginar
+      const firstPageIds = uniqueMatchIds.slice(0, MATCHES_PER_PAGE);
       const { data: matchesData, error: err2 } = await supabase
         .from('matches')
         .select('id, rival_team_name, date_at, player_id, competition_id')
-        .in('id', uniqueMatchIds)
-        .order('date_at', { ascending: false, nullsFirst: false });
+        .in('id', firstPageIds);
 
       if (!mounted) return;
       if (err2) { setError(err2.message); setLoading(false); return; }
 
-      const sortedMatches = (matchesData || []) as MatchInfo[];
+      const byId = new Map((matchesData || []).map((m) => [m.id, m as MatchInfo]));
+      const firstPage = firstPageIds
+        .map((id) => byId.get(id))
+        .filter((m): m is MatchInfo => !!m);
+
+      // Placeholders ligeros para el resto (id only) para paginación sin segundo scan completo
+      const restPlaceholders: MatchInfo[] = uniqueMatchIds.slice(MATCHES_PER_PAGE).map((id) => ({
+        id,
+        rival_team_name: null,
+        date_at: null,
+        player_id: null,
+        competition_id: null,
+      }));
+
+      const sortedMatches = [...firstPage, ...restPlaceholders];
       setAllMatches(sortedMatches);
       loadedCountRef.current = 0;
 

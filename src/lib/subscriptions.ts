@@ -1,12 +1,14 @@
 // src/lib/subscriptions.ts
 import 'server-only';
+import { cache } from 'react';
 import { isSubscriptionActive } from '@/lib/subscriptions/shared';
 
 export { isSubscriptionActive, type SubscriptionForActiveCheck } from '@/lib/subscriptions/shared';
 
-export async function getSubscriptionState(userId: string) {
-  const { createSupabaseServerClient } = await import('@/lib/supabase/server');
-  const supabase = await createSupabaseServerClient();
+/** Estado de suscripción por usuario (dedupe por request). */
+export const getSubscriptionState = cache(async (userId: string) => {
+  const { createSupabaseServerClientReadOnly } = await import('@/lib/supabase/server');
+  const supabase = await createSupabaseServerClientReadOnly();
 
   const { data: subs } = await supabase
     .from('subscriptions')
@@ -19,4 +21,4 @@ export async function getSubscriptionState(userId: string) {
   const active = isSubscriptionActive(latest);
 
   return { hasAnySubscription: hasAny, isActiveSubscription: active };
-}
+});

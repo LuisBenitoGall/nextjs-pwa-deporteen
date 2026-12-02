@@ -37,6 +37,15 @@ function applySecurityHeaders(res: NextResponse, nonce: string) {
   res.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
 }
 
+/** Rutas públicas donde no hace falta Auth/DB en el edge (el layout RSC sigue pudiendo leer sesión). */
+function isAuthOptionalPublicPath(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/contacto') return true;
+  if (pathname.startsWith('/legal')) return true;
+  if (pathname.startsWith('/auth/')) return true;
+  if (pathname === '/forgot-password') return true;
+  return false;
+}
+
 async function userIsDeactivated(
   supabase: AppSupabaseClient,
   userId: string
@@ -67,16 +76,20 @@ export async function middleware(req: NextRequest) {
 
     if (p.startsWith('/admin') || isProtected) {
       const url = req.nextUrl.clone();
-      url.pathname = p.startsWith('/admin') ? '/login' : '/login';
-      if (p.startsWith('/admin') || isProtected) {
-        url.searchParams.set('next', req.nextUrl.pathname);
-      }
+      url.pathname = '/login';
+      url.searchParams.set('next', req.nextUrl.pathname);
       url.searchParams.set('error', 'supabase_config');
       const redirect = NextResponse.redirect(url);
       applySecurityHeaders(redirect, nonce);
       return redirect;
     }
 
+    applySecurityHeaders(res, nonce);
+    return res;
+  }
+
+  // Marketing/legal/auth flows: solo CSP/nonce (sin getSession/DB).
+  if (isAuthOptionalPublicPath(p)) {
     applySecurityHeaders(res, nonce);
     return res;
   }
@@ -94,6 +107,7 @@ export async function middleware(req: NextRequest) {
     },
   });
 
+  // Admin: un solo camino getUser + rol; sin getSession extra.
   if (p.startsWith('/admin')) {
     const {
       data: { user },
@@ -103,15 +117,21 @@ export async function middleware(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = '/login';
       url.searchParams.set('next', p);
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      applySecurityHeaders(redirect, nonce);
+      return redirect;
     }
     const allowed = await userCanAccessAdminPanel(supabase, user);
     if (!allowed) {
       const url = req.nextUrl.clone();
       url.pathname = '/';
       url.searchParams.set('error', 'forbidden');
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      applySecurityHeaders(redirect, nonce);
+      return redirect;
     }
+    applySecurityHeaders(res, nonce);
+    return res;
   }
 
   const {
@@ -124,7 +144,9 @@ export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.searchParams.set('next', req.nextUrl.pathname);
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    applySecurityHeaders(redirect, nonce);
+    return redirect;
   }
 
   if (session && isProtected) {
@@ -133,14 +155,18 @@ export async function middleware(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = '/logout';
       url.searchParams.set('reason', 'disabled');
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      applySecurityHeaders(redirect, nonce);
+      return redirect;
     }
   }
 
   if (session && (p === '/login' || p === '/registro')) {
     const url = req.nextUrl.clone();
     url.pathname = '/dashboard';
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    applySecurityHeaders(redirect, nonce);
+    return redirect;
   }
 
   applySecurityHeaders(res, nonce);

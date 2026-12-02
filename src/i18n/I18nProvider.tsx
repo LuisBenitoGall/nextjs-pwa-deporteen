@@ -61,6 +61,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
   const [dict, setDict] = useState<Messages>(esCoreDict as Messages); // SSR/primer paint (núcleo es)
   const didInitialRefresh = useRef(false);
+  const loadedLocaleRef = useRef<Locale | null>(null);
+  const loadedChunksRef = useRef<string>('');
 
   // Locale inicial: localStorage -> navegador -> default
   useEffect(() => {
@@ -88,16 +90,33 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [router]);
 
-  // Carga del núcleo (+ bloques lazy de la ruta actual) cuando cambia locale o pathname
+  // Carga núcleo (+ lazy) solo si cambia locale o hacen falta chunks nuevos (evita I/O en cada soft nav)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const chunks = lazyChunksForPathname(pathname ?? '/');
+        const chunkKey = chunks.slice().sort().join(',');
+        if (loadedLocaleRef.current === locale && loadedChunksRef.current === chunkKey) {
+          return;
+        }
+        // Si solo faltan chunks lazy y el locale ya está, aún hay que fusionar; si el set de chunks
+        // es subconjunto del anterior (p. ej. salimos de /legal), no hace falta recargar.
+        const prevChunks = loadedChunksRef.current ? loadedChunksRef.current.split(',').filter(Boolean) : [];
+        const chunksAlreadyCovered =
+          loadedLocaleRef.current === locale &&
+          chunks.every((c) => prevChunks.includes(c));
+        if (chunksAlreadyCovered) {
+          loadedChunksRef.current = chunkKey;
+          return;
+        }
         const { dict: loaded } = await getDictionary(locale, { chunks });
-        if (!cancelled) setDict(loaded);
+        if (!cancelled) {
+          setDict(loaded);
+          loadedLocaleRef.current = locale;
+          loadedChunksRef.current = chunkKey;
+        }
       } catch {
-        // Nunca vaciamos el diccionario: preferimos el locale por defecto a una UI sin texto.
         if (!cancelled) setDict(esCoreDict as Messages);
       }
     })();

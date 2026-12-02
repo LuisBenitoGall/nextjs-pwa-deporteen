@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import Script from 'next/script';
 import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
@@ -11,6 +12,7 @@ import InstallBanner from '@/components/InstallBanner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SubscriptionExpiredBanner from '@/components/SubscriptionExpiredBanner';
+import PublicSegmentLoading from './loading';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
     let user: Awaited<ReturnType<typeof getServerUser>>['user'] = null;
@@ -20,6 +22,7 @@ export default async function PublicLayout({ children }: { children: React.React
     } catch {
         user = null;
     }
+
     let serverIsAdmin = false;
     let showSubscriptionExpiredBanner = false;
     let subscriptionBannerMessage = '';
@@ -27,10 +30,13 @@ export default async function PublicLayout({ children }: { children: React.React
 
     if (user) {
         const supabase = await createSupabaseServerClientReadOnly();
-        serverIsAdmin = await userCanAccessAdminPanel(supabase, user);
+        const [isAdmin, subState] = await Promise.all([
+            userCanAccessAdminPanel(supabase, user),
+            getSubscriptionState(user.id),
+        ]);
+        serverIsAdmin = isAdmin;
 
-        const { hasAnySubscription, isActiveSubscription } = await getSubscriptionState(user.id);
-        if (hasAnySubscription && !isActiveSubscription) {
+        if (subState.hasAnySubscription && !subState.isActiveSubscription) {
             const { data: profile } = await supabase
                 .from('users')
                 .select('locale')
@@ -65,7 +71,9 @@ export default async function PublicLayout({ children }: { children: React.React
                 className={`mx-auto w-full max-w-5xl px-6 py-10 flex-1 ${showSubscriptionExpiredBanner ? 'mt-20 sm:mt-[6.5rem]' : 'mt-10'}`}
             >
                 <div className="mx-auto w-full max-w-3xl">
-                    {children}
+                    <Suspense fallback={<PublicSegmentLoading />}>
+                        {children}
+                    </Suspense>
                 </div>
 
                 <Script id="metrics-inline" nonce={nonce}>

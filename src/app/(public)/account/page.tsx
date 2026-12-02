@@ -89,6 +89,145 @@ async function renewSubscription(formData: FormData) {
 
 // Función cancelSubscription eliminada - Los pagos únicos no requieren cancelación
 
+type RawPlayer = {
+    id: string;
+    full_name?: string | null;
+    created_at?: string | null;
+};
+
+type RawSub = {
+    id: string;
+    status: boolean | string | null;
+    amount?: string | number | null;
+    currency?: string | null;
+    start_date?: string | null;
+    end_date?: string | null;
+    current_period_start?: string | null;
+    current_period_end?: string | null;
+    created_at?: string | null;
+    canceled_at?: string | null;
+    cancel_at_period_end?: boolean | null;
+    seats?: number | null;
+    stripe_subscription_id?: string | null;
+};
+
+async function AccountRecentPayments({
+    userId,
+    userEmail,
+    intlLocale,
+}: {
+    userId: string;
+    userEmail?: string | null;
+    intlLocale: string;
+}) {
+    const supabase = await createSupabaseServerClient();
+    const { t } = await tServer();
+    const { payments } = await fetchUserPayments({
+        supabase,
+        userId,
+        userEmail,
+        stripeSecret: process.env.STRIPE_SECRET_KEY,
+        limit: 5,
+    });
+
+    if (payments.length === 0) {
+        return (
+            <div className="mt-6 rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
+                <p className="text-sm font-medium text-gray-600">
+                    {t('facturas_vacias_titulo') || 'Aún no registramos pagos'}
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                    {t('facturas_vacias_detalle') || 'Cuando completes un pago aparecerá aquí tu comprobante.'}
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="mt-6 flex flex-col gap-3">
+            {payments.map((p) => {
+                const currency = p.currency || 'EUR';
+                const amountCents = p.amount ?? null;
+                const refundCents = p.refundedAmount ?? 0;
+                const statusRaw = (p.status || '').toLowerCase();
+                const hasRefund = refundCents > 0 || statusRaw.includes('refund');
+                const fullRefund = hasRefund && ((amountCents != null && amountCents > 0 && refundCents >= amountCents) || statusRaw === 'refunded');
+                const partialRefund = hasRefund && !fullRefund;
+
+                let badgeClass = 'bg-green-100 text-green-700';
+                let badgeLabel = t('estado_pagada') || 'Pagada';
+                if (fullRefund) {
+                    badgeClass = 'bg-red-100 text-red-700';
+                    badgeLabel = t('estado_reembolsada') || 'Reembolsada';
+                } else if (partialRefund) {
+                    badgeClass = 'bg-amber-100 text-amber-700';
+                    badgeLabel = t('estado_reembolso_parcial') || 'Reembolso parcial';
+                }
+
+                const refundAmountForDisplay = fullRefund
+                    ? (refundCents > 0 ? refundCents : amountCents ?? null)
+                    : partialRefund
+                        ? refundCents
+                        : null;
+
+                const refundAmountText = refundAmountForDisplay != null
+                    ? formatAmount(refundAmountForDisplay, currency, intlLocale)
+                    : null;
+
+                const refundDescription = refundAmountText
+                    ? fullRefund
+                        ? (t('facturas_reembolso_total', { AMOUNT: refundAmountText }) as string) || `Reembolso total de ${refundAmountText}`
+                        : (t('facturas_reembolso_parcial', { AMOUNT: refundAmountText }) as string) || `Reembolso parcial de ${refundAmountText}`
+                    : null;
+
+                return (
+                    <div
+                        key={p.id}
+                        className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm"
+                    >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <p className="text-sm font-semibold text-gray-900">
+                                    {formatAmount(amountCents, currency, intlLocale)}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                    {formatDate(p.paidAt, intlLocale)}
+                                    {p.description ? ` · ${p.description}` : ''}
+                                </p>
+                                {refundDescription ? (
+                                    <p className="mt-1 text-xs text-gray-500">{refundDescription}</p>
+                                ) : null}
+                            </div>
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeClass}`}>
+                                {badgeLabel}
+                            </span>
+                        </div>
+                        {p.receiptUrl ? (
+                            <a
+                                href={p.receiptUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm font-medium text-green-700 underline"
+                            >
+                                {t('ver_recibo') || 'Ver recibo'}
+                            </a>
+                        ) : null}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function PaymentsSkeleton() {
+    return (
+        <div className="mt-6 animate-pulse space-y-3" aria-busy="true">
+            <div className="h-16 w-full rounded-xl bg-gray-100" />
+            <div className="h-16 w-full rounded-xl bg-gray-100" />
+        </div>
+    );
+}
+
 export default async function AccountPage() {
     const supabase = await createSupabaseServerClient();
 
@@ -97,15 +236,40 @@ export default async function AccountPage() {
     if (!user) redirect('/login');
     const userId = user.id;
 
-    //Asientos pendientes:
-    const { remaining: pendingPlayers } = await getSeatStatus(userId);
+    const [seatStatus, meResult, playersResult, subsResult] = await Promise.all([
+        getSeatStatus(userId),
+        supabase
+            .from('users')
+            .select('locale, name, surname, phone, created_at, status')
+            .eq('id', userId)
+            .maybeSingle(),
+        supabase
+            .from('players')
+            .select('id, full_name, created_at')
+            .eq('user_id', userId)
+            .eq('status', true)
+            .order('created_at', { ascending: false }) as unknown as Promise<{ data: RawPlayer[] | null; error: any }>,
+        supabase
+            .from('subscriptions')
+            .select(
+                [
+                    'id',
+                    'status',
+                    'amount',
+                    'currency',
+                    'current_period_end',
+                    'created_at',
+                    'cancel_at_period_end',
+                    'seats',
+                    'stripe_subscription_id',
+                ].join(','),
+            )
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false }) as unknown as Promise<{ data: RawSub[] | null; error: any }>,
+    ]);
 
-    // locale del usuario (si no tiene, 'es')
-    const { data: me } = await supabase
-    .from('users')
-    .select('locale, name, surname, phone, created_at, status')
-    .eq('id', userId)
-    .maybeSingle();
+    const pendingPlayers = seatStatus.remaining;
+    const me = meResult.data;
 
     if (me && me.status === false) {
         redirect('/logout');
@@ -114,20 +278,8 @@ export default async function AccountPage() {
     const { t, locale: appLocale } = await tServer(me?.locale || undefined);
     const intlLocale = intlLocaleTag(appLocale);
 
-    // --- Jugadores del usuario (listado ligero) ---
-    type RawPlayer = {
-        id: string;
-        full_name?: string | null;
-        created_at?: string | null;
-    };
-
-    const { data: playersRaw, error: playersErr } = await supabase
-    .from('players')
-    .select('id, full_name, created_at')
-    .eq('user_id', userId)
-    .eq('status', true)           
-    .order('created_at', { ascending: false }) as unknown as { data: RawPlayer[] | null; error: any };
-
+    const playersRaw = playersResult.data;
+    const playersErr = playersResult.error;
     if (playersErr) {
         console.error('players error', playersErr);
     }
@@ -145,63 +297,25 @@ export default async function AccountPage() {
     const phone = me?.phone || (user.user_metadata as any)?.phone || '';
     const createdAt = me?.created_at || (user as any)?.created_at || user?.identities?.[0]?.created_at || null;
 
-    // Suscripciones del usuario. Ajusta los campos a tu esquema real.
-    type RawSub = {
-        id: string;
-        status: boolean | string | null;
-        amount?: string | number | null;   // <- puede venir string si es int8. En céntimos.
-        currency?: string | null;
-        start_date?: string | null;
-        end_date?: string | null;
-        current_period_start?: string | null;
-        current_period_end?: string | null;
-        created_at?: string | null;
-        canceled_at?: string | null;
-        cancel_at_period_end?: boolean | null;
-        seats?: number | null;
-        stripe_subscription_id?: string | null;
-    };
-
-    const { data: subsRaw, error: subsErr } = await supabase
-    .from('subscriptions')
-    .select(
-      [
-        'id',
-        'status',
-        'amount', // céntimos
-        'currency',
-        'current_period_end',
-        'created_at',
-        'cancel_at_period_end',
-        'seats',
-        'stripe_subscription_id'
-      ].join(',')
-    )
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false }) as unknown as { data: RawSub[] | null; error: any };
-
+    const subsRaw = subsResult.data;
+    const subsErr = subsResult.error;
     if (subsErr) {
         console.error('subscriptions error', subsErr);
     }
 
-    // if (subsErr) {
-    //     // No rompemos la página por un error de suscripciones
-    //     console.error('subscriptions error', subsErr);
-    // }
     const subs = (subsRaw || []).map((s) => {
         const start = s.created_at || null;
         const end = s.current_period_end || null;
         const active = isSubscriptionActive(s);
 
-        // amount en céntimos -> number
         const amountCents = s.amount == null
         ? null
         : Number(typeof s.amount === 'string' ? s.amount : s.amount);
 
         return {
             id: s.id,
-            amount: amountCents,                         // en céntimos
-            currency: 'EUR',                             // tu tabla no tiene currency; forzamos EUR
+            amount: amountCents,
+            currency: 'EUR',
             start,
             end,
             active,
@@ -213,15 +327,6 @@ export default async function AccountPage() {
                 : t('inactivo'),
             stripeSubscriptionId: s.stripe_subscription_id || null,
         };
-    });
-
-    const secretForStripe = process.env.STRIPE_SECRET_KEY;
-    const { payments } = await fetchUserPayments({
-        supabase,
-        userId,
-        userEmail: user.email,
-        stripeSecret: secretForStripe,
-        limit: 5,
     });
 
     const expiryNotice = getSubscriptionExpiryNotice(
@@ -507,113 +612,13 @@ export default async function AccountPage() {
                     </div>
                 </div>
 
-                {payments.length === 0 ? (
-                    <div className="mt-6 rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
-                        <p className="text-sm font-medium text-gray-600">
-                            {t('facturas_vacias_titulo') || 'Aún no registramos pagos'}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                            {t('facturas_vacias_detalle') || 'Cuando completes un pago aparecerá aquí tu comprobante.'}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="mt-6 flex flex-col gap-3">
-                        {payments.map((p) => {
-                            const currency = p.currency || 'EUR';
-                            const amountCents = p.amount ?? null;
-                            const refundCents = p.refundedAmount ?? 0;
-                            const statusRaw = (p.status || '').toLowerCase();
-                            const hasRefund = refundCents > 0 || statusRaw.includes('refund');
-                            const fullRefund = hasRefund && ((amountCents != null && amountCents > 0 && refundCents >= amountCents) || statusRaw === 'refunded');
-                            const partialRefund = hasRefund && !fullRefund;
-
-                            let badgeClass = 'bg-green-100 text-green-700';
-                            let badgeLabel = t('estado_pagada') || 'Pagada';
-                            if (fullRefund) {
-                                badgeClass = 'bg-red-100 text-red-700';
-                                badgeLabel = t('estado_reembolsada') || 'Reembolsada';
-                            } else if (partialRefund) {
-                                badgeClass = 'bg-amber-100 text-amber-700';
-                                badgeLabel = t('estado_reembolso_parcial') || 'Reembolso parcial';
-                            }
-
-                            const refundAmountForDisplay = fullRefund
-                                ? (refundCents > 0 ? refundCents : amountCents ?? null)
-                                : partialRefund
-                                    ? refundCents
-                                    : null;
-
-                            const refundAmountText = refundAmountForDisplay != null
-                                ? formatAmount(refundAmountForDisplay, currency, intlLocale)
-                                : null;
-
-                            const refundDescription = refundAmountText
-                                ? fullRefund
-                                    ? (t('facturas_reembolso_total', { AMOUNT: refundAmountText }) as string) || `Reembolso total de ${refundAmountText}`
-                                    : (t('facturas_reembolso_parcial', { AMOUNT: refundAmountText }) as string) || `Reembolso parcial de ${refundAmountText}`
-                                : null;
-
-                            return (
-                                <div
-                                    key={p.id}
-                                    className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm"
-                                >
-                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-700">
-                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                                    <path d="M12 21c4.5 0 8-3.5 8-8s-3.5-8-8-8-8 3.5-8 8 3.5 8 8 8Z" stroke="currentColor" strokeWidth="1.5" />
-                                                    <path d="M9.5 13.5 11 15l3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                </svg>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-900">
-                                                    {amountCents == null
-                                                        ? '—'
-                                                        : formatAmount(amountCents, currency, intlLocale)}
-                                                </p>
-                                                <p className="text-xs text-gray-500">
-                                                    {formatDate(p.paidAt, intlLocale)} · {p.description || 'Stripe checkout'}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badgeClass}`}>
-                                                {badgeLabel}
-                                            </span>
-                                            {p.receiptUrl ? (
-                                                <Link
-                                                    href={p.receiptUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50"
-                                                >
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                                        <path d="M12 5l7 7-7 7M19 12H5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                                    </svg>
-                                                    {t('ver_factura') || 'Ver factura'}
-                                                </Link>
-                                            ) : (
-                                                <span className="text-xs text-gray-400">
-                                                    {t('factura_sin_enlace') || 'Sin enlace disponible'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {refundDescription && (
-                                        <div className="flex items-center gap-2 text-xs text-amber-700 sm:pl-13">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                                <path d="M12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9Z" stroke="currentColor" strokeWidth="1.5" />
-                                                <path d="M8.5 12H12l-.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                            <span>{refundDescription}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
+                <Suspense fallback={<PaymentsSkeleton />}>
+                    <AccountRecentPayments
+                        userId={userId}
+                        userEmail={user.email}
+                        intlLocale={intlLocale}
+                    />
+                </Suspense>
             </section>
 
             {/* Jugadores registrados */}

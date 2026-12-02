@@ -30,65 +30,54 @@ export default async function DashboardPage() {
     if (!session) redirect('/login');
     const userId = session.user.id;
 
-    //Asientos pendientes:
-    const { remaining: pendingPlayers } = await getSeatStatus(userId);
-    const canAddPlayers = pendingPlayers > 0;
-
-    // Usuario para locale/estado
-    const { data: me } = await supabase
-    .from('users')
-    .select('locale, status')
-    .eq('id', userId)
-    .maybeSingle();
-
-    if (me && me.status === false) redirect('/logout');
-
-    const { t, locale: appLocale } = await tServer(me?.locale || undefined);
-    const intlLocale = intlLocaleTag(appLocale);
-
-    const { data: subs } = await supabase
-    .from('subscriptions')
-    .select('current_period_end, status')
-    .eq('user_id', userId)
-    .order('current_period_end', { ascending: false });
-
-    const hasAnySubscription = !!subs && subs.length > 0;
-    const latest = subs?.[0];
-    const subscribed = isSubscriptionActive(latest);
-    const expiryNotice = getSubscriptionExpiryNotice(subs ?? []);
-
-    // 2) Seats restantes (para el botón Agregar)
-    let seatsErrMsg: string | null = null;
-    try {
-        // Reutilizamos el RPC que usas en otras vistas
-        const { error: seatsErr } = await supabase.rpc('seats_remaining', { p_user_id: userId });
-        if (seatsErr) throw seatsErr;
-    } catch {
-        seatsErrMsg = t('error_asientos_indisponibles'); // añade esta clave
-    }
-
-    // 3) Jugadores + avatar de la temporada vigente (misma lógica que players/[id]/page.tsx)
-    const { data: playersRaw, error: playersErr } = await supabase
-    .from('players')
-    .select('id, full_name, created_at')
-    .eq('user_id', userId)
-    .eq('status', true)
-    .order('created_at', { ascending: false });
-
     const now = new Date();
     const y = now.getFullYear();
     const aug1 = new Date(y, 7, 1); // 1 agosto
     const startYear = now >= aug1 ? y : y - 1;
     const endYear = startYear + 1;
 
-    const { data: currentSeason } = await supabase
-    .from('seasons')
-    .select('id, year_start, year_end')
-    .eq('year_start', startYear)
-    .eq('year_end', endYear)
-    .maybeSingle();
+    const [seatStatus, meResult, subsResult, playersResult, seasonResult] = await Promise.all([
+        getSeatStatus(userId),
+        supabase.from('users').select('locale, status').eq('id', userId).maybeSingle(),
+        supabase
+            .from('subscriptions')
+            .select('current_period_end, status')
+            .eq('user_id', userId)
+            .order('current_period_end', { ascending: false }),
+        supabase
+            .from('players')
+            .select('id, full_name, created_at')
+            .eq('user_id', userId)
+            .eq('status', true)
+            .order('created_at', { ascending: false }),
+        supabase
+            .from('seasons')
+            .select('id, year_start, year_end')
+            .eq('year_start', startYear)
+            .eq('year_end', endYear)
+            .maybeSingle(),
+    ]);
 
-    const currentSeasonId = currentSeason?.id ?? null;
+    const pendingPlayers = seatStatus.remaining;
+    const canAddPlayers = pendingPlayers > 0;
+    const me = meResult.data;
+    if (me && me.status === false) redirect('/logout');
+
+    const { t, locale: appLocale } = await tServer(me?.locale || undefined);
+    const intlLocale = intlLocaleTag(appLocale);
+
+    const subs = subsResult.data;
+    const hasAnySubscription = !!subs && subs.length > 0;
+    const latest = subs?.[0];
+    const subscribed = isSubscriptionActive(latest);
+    const expiryNotice = getSubscriptionExpiryNotice(subs ?? []);
+
+    // getSeatStatus ya usa seats_remaining; no repetir el RPC
+    const seatsErrMsg: string | null = null;
+
+    const playersRaw = playersResult.data;
+    const playersErr = playersResult.error;
+    const currentSeasonId = seasonResult.data?.id ?? null;
 
     let players: Player[] = [];
     if (!playersErr && playersRaw && playersRaw.length) {

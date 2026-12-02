@@ -127,17 +127,19 @@ export default function Navbar({
         };
     }, []);
 
-    // Re-sincroniza el usuario al cambiar de ruta (evita quedarse con CTAs tras login si el layout no se re-renderiza)
+    // Re-sincroniza solo si el layout no aportó usuario (p. ej. tras login client-side).
+    // Con serverUserId no re-auth ni /api/auth/me en cada pathname.
     useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (url.pathname === '/logout') return;
+    if (serverUserId) {
+      setUser((prev) => (prev?.id === serverUserId ? prev : ({ id: serverUserId } as any)));
+      setAuthChecked(true);
+      return;
+    }
     let cancelled = false;
     const recheck = async (attempt = 0) => {
-      if (serverUserId && attempt === 0) {
-        setAuthChecked(true);
-        return;
-      }
       const { data: { session } } = await supabase.auth.getSession();
       if (cancelled) return;
       if (loggingOutRef.current) return;
@@ -146,9 +148,7 @@ export default function Navbar({
         setAuthChecked(true);
         return;
       }
-      // Si aún no hay sesión, marca authChecked pero sigue intentando unas veces
       setAuthChecked(true);
-      // Refuerzo: si estamos en ruta protegida, pregunta al servidor (cookies SSR) quién es el usuario
       try {
         if (isProtectedPath && attempt === 0) {
           const r = await fetch('/api/auth/me', { cache: 'no-store' });
@@ -162,7 +162,7 @@ export default function Navbar({
         }
       } catch {}
       if (attempt < 5) {
-        const delay = Math.min(1600, 100 * Math.pow(2, attempt)); // 100,200,400,800,1600
+        const delay = Math.min(1600, 100 * Math.pow(2, attempt));
         setTimeout(() => { recheck(attempt + 1); }, delay);
       }
     };

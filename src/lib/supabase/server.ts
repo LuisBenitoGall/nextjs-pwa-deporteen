@@ -4,6 +4,7 @@
 // - getServerAnon(): client ANON sin cookies (scripts/server).
 
 import 'server-only';
+import { cache } from 'react';
 import { createClient as createPublicClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
@@ -69,11 +70,11 @@ export function getServerAnon(): AppSupabaseClient {
   }) as AppSupabaseClient;
 }
 
-/** Helper opcional: obtener el usuario actual en servidor. */
-export async function getServerUser() {
-  const supabase = await createSupabaseServerClientReadOnly(); // ← aquí el cambio
+/** Helper: usuario actual en servidor (dedupe por request con React.cache). */
+export const getServerUser = cache(async () => {
+  const supabase = await createSupabaseServerClientReadOnly();
   const { data: { user }, error } = await supabase.auth.getUser();
   return { user: error ? null : user };
-}
+});
 
 export type { AppSupabaseClient };
