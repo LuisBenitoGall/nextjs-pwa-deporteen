@@ -1,4 +1,7 @@
 {
+  "partidos_recientes": "Partidos recientes",
+  "partidos_recientes_vacio": "Todavía no hay partidos recientes.",
+  "partidos_recientes_error": "No se han podido cargar los partidos recientes.",
   "a_favor": "A favor",
   "acceso_para_siempre": "Acceso para siempre",
   "acceso_vida": "Acceso para siempre",

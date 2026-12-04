@@ -56,7 +56,7 @@ export default async function NewMatchMetaPage({
         .maybeSingle(),
       supabase
         .from('competitions')
-        .select('id, name, sport_id, season_id, team_id')
+        .select('id, name, sport_id, season_id, team_id, sports(slug, name)')
         .eq('player_id', playerId)
         .order('name', { ascending: true }),
     ]);

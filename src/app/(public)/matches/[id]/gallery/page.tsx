@@ -23,7 +23,7 @@ import { StorageBadge } from '@/components/StorageIcon';
 
 type MatchRow = {
   id: string;
-  competition_id: string;
+  competition_id: string | null;
   player_id: string;
 };
 
@@ -322,9 +322,9 @@ export default function MatchGalleryPage() {
                 {t('galeria_vacia') || 'Todavía no hay fotos ni vídeos en este partido.'}
                 </div>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {media.map(item => (
-                        <div key={item.id} className="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 bg-white shadow-sm">
+                        <div key={item.id} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-green-950/10 bg-white p-3 shadow-sm">
                             <button
                                 type="button"
                                 onClick={() => setSelected(item)}
@@ -335,7 +335,7 @@ export default function MatchGalleryPage() {
                                 {item.kind === 'video' ? (t('video') || 'Vídeo') : (t('foto') || 'Foto')}
                                 </span>
                                 <span className="absolute right-2 top-2">
-                                  <StorageBadge storagePath={item.storage_path} />
+                                  <StorageBadge storagePath={item.google_drive_file_id ? 'drive:' : item.storage_path} showLabel />
                                 </span>
                             </button>
 

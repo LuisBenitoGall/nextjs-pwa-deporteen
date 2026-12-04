@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
+import { getSportIconPath } from '@/lib/sports';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/i18n/I18nProvider';
@@ -17,6 +19,7 @@ export type NewMatchCompetition = {
   sport_id: string;
   season_id: string | null;
   team_id: string | null;
+  sports?: { slug: string; name: string } | null;
 };
 
 type Props = {
@@ -72,6 +75,8 @@ export default function NewMatchMetaForm({
   const panelUrl = `/players/${playerId}`;
   const needsCompetitionPick = competitions.length > 1 && !competitionId;
   const missingTeam = Boolean(competitionId && !teamId);
+  const selectedSport = competitions.find(competition => competition.id === competitionId)?.sports;
+  const sportIcon = getSportIconPath(selectedSport?.slug);
 
   function resolveApiError(code: string, serverMessage?: string) {
     const i18nKey = `match_create_${code}`;
@@ -172,7 +177,13 @@ export default function NewMatchMetaForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 p-1">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border border-green-950/10 bg-white p-4 shadow-sm sm:p-6">
+      {sportIcon && (
+        <div className="flex items-center gap-3 rounded-2xl bg-green-50 p-3 font-semibold text-green-950">
+          <Image src={sportIcon} width={40} height={40} className="size-10 object-contain" alt="" />
+          {selectedSport?.name}
+        </div>
+      )}
       <div className="grid grid-cols-1">
         {competitions.length === 1 ? (
           <div>
@@ -257,7 +268,7 @@ export default function NewMatchMetaForm({
         />
       </div>
 
-      <div className="flex items-center gap-8">
+      <div className="flex flex-wrap items-center gap-4 sm:gap-8">
         <Radio
           name="venue"
           value="home"

@@ -30,16 +30,17 @@ export function StorageIcon({ kind, size = 18 }: { kind: string; size?: number }
 }
 
 /** Small coloured badge for gallery thumbnail overlays */
-export function StorageBadge({ storagePath }: { storagePath: string | null }) {
+export function StorageBadge({ storagePath, showLabel = false }: { storagePath: string | null; showLabel?: boolean }) {
   const kind = storageKindFromPath(storagePath);
   const { Icon, bgColor, label } = CONFIG[kind];
   return (
     <span
-      className={`inline-flex items-center justify-center rounded p-1 ${bgColor}`}
+      className={`inline-flex items-center justify-center gap-1 rounded px-1.5 py-1 text-[11px] font-semibold text-white ${bgColor}`}
       title={label}
       aria-label={label}
     >
       <Icon size={12} className="text-white" aria-hidden />
+      {showLabel && label}
     </span>
   );
 }

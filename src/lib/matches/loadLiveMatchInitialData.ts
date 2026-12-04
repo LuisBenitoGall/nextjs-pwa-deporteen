@@ -6,7 +6,7 @@ import type { AppSupabaseClient } from '@/lib/supabase/types';
 
 export type LiveMatchRow = {
   id: string;
-  competition_id: string;
+  competition_id: string | null;
   sport_id: string;
   season_id: string | null;
   date_at: string;
@@ -82,11 +82,9 @@ export async function loadLiveMatchInitialData(
   const matchRow = m as LiveMatchRow;
 
   const [{ data: comp, error: compErr }, { data: sp, error: sportErr }] = await Promise.all([
-    supabase
-      .from('competitions')
-      .select('id, name, sport_id, season_id, team_id')
-      .eq('id', matchRow.competition_id)
-      .maybeSingle(),
+    matchRow.competition_id
+      ? supabase.from('competitions').select('id, name, sport_id, season_id, team_id').eq('id', matchRow.competition_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
     supabase.from('sports').select('id, name, stats').eq('id', matchRow.sport_id).maybeSingle(),
   ]);
 

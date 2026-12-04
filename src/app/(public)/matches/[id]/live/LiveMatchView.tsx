@@ -65,7 +65,8 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
 
     const { active: wakeActive, requesting: wakeRequesting, request: wakeRequest, release: wakeRelease } = useWakeLock();
 
-    const [isSaving, setIsSaving]   = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveNotice, setSaveNotice] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -405,6 +406,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
     // Debounce SOLO para notas/stats
     const savingRef = useRef<NodeJS.Timeout | null>(null);
     const scheduleSave = useCallback(() => {
+        setSaveNotice(false);
         if (savingRef.current) clearTimeout(savingRef.current);
 
         const payload = {
@@ -461,6 +463,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
 
     // Guardado inmediato del marcador
     const updateScores = useCallback(async (deltaLeft: number, side: 'left' | 'right') => {
+        setSaveNotice(false);
         let nextMy = myScore;
         let nextRival = rivalScore;
 
@@ -506,7 +509,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
     const incRight = () => void updateScores(+1, 'right');
     const decRight = () => void updateScores(-1, 'right');
 
-    const backToListUrl = `/players/${match?.player_id}/competitions/${match?.competition_id}/matches`;
+    const backToListUrl = match?.competition_id ? `/players/${match.player_id}/competitions/${match.competition_id}/matches` : '/dashboard#partidos-recientes';
 
     async function handleDeleteConfirm() {
         setIsDeleting(true);
@@ -575,6 +578,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
 
     function handleScoreInput(side: 'left' | 'right', raw: string) {
         if (!/^\d*$/.test(raw)) return;
+        setSaveNotice(false);
 
         if (side === 'left') setLeftScoreDraft(raw);
         else setRightScoreDraft(raw);
@@ -614,6 +618,8 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
 
     async function flushNow() {
         setIsSaving(true);
+        setSaveNotice(false);
+        setSaveError(null);
         try {
             const res = await fetch(`/api/matches/${matchId}`, {
                 method: 'PATCH',
@@ -668,6 +674,10 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                     )}
                 </div>
 
+                {saveNotice && !saveError && (
+                    <p className="mb-3 rounded-xl bg-green-100 p-3 text-sm text-green-950" role="status">{t('guardado_ok')}</p>
+                )}
+
                 {saveError && (
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
                         {saveError}
@@ -681,12 +691,12 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                     </div>
                 )}
 
-                <div className="flex items-center gap-2 mb-4">
+                <div className="mb-4 flex flex-wrap items-center gap-2">
                     <a href={backToListUrl} className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
-                        <span>{t('competicion_volver') || 'Partidos de la competición'}</span>
+                        <span>{t(match.competition_id ? 'competicion_volver' : 'mi_panel_volver')}</span>
                     </a>
                     <Link
                         href={`/matches/${matchId}/edit`}
@@ -808,8 +818,8 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                 </div>
 
                 {/* Barra inferior */}
-                <div className="fixed bottom-0 left-0 right-0 border-t bg-white/95 backdrop-blur p-3">
-                    <div className={`max-w-4xl mx-auto grid gap-3 items-stretch ${showExistingFiles ? 'grid-cols-6' : 'grid-cols-5'}`}>
+                <div className="fixed inset-x-0 bottom-0 z-30 border-t border-green-950/10 bg-white/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur">
+                    <div className={`max-w-4xl mx-auto grid gap-1.5 items-stretch sm:gap-3 ${showExistingFiles ? 'grid-cols-6' : 'grid-cols-5'}`}>
                         {/* Pantalla activa */}
                         <button
                         type="button"

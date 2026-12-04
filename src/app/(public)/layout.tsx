@@ -11,6 +11,7 @@ import CookieBanner from '@/components/CookieBanner';
 import InstallBanner from '@/components/InstallBanner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import SportsMobileNav from '@/components/SportsMobileNav';
 import SubscriptionExpiredBanner from '@/components/SubscriptionExpiredBanner';
 import PublicSegmentLoading from './loading';
 
@@ -82,6 +83,7 @@ export default async function PublicLayout({ children }: { children: React.React
             </main>
 
             <Footer />
+            {user && <SportsMobileNav />}
             <CookieBanner />
         </>
     );

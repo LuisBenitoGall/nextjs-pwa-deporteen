@@ -1,4 +1,7 @@
 {
+  "partidos_recientes": "Recent matches",
+  "partidos_recientes_vacio": "There are no recent matches yet.",
+  "partidos_recientes_error": "Recent matches could not be loaded.",
   "a_favor": "In favor",
   "acceso_para_siempre": "Access for life",
   "acceso_vida": "Access for life",
