@@ -115,7 +115,7 @@ function LoginPageInner() {
                 <span>{t('login')} Google</span>
             </button>
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} className="deporteen-surface space-y-4">
                 <Input
                   type="email"
                   name="email"

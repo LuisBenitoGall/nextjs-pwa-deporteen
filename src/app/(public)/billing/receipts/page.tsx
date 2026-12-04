@@ -103,7 +103,7 @@ export default async function ReceiptsPage({
                 </Link>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <div className="mt-6 deporteen-surface">
                 {!hasRows ? (
                     <div className="text-sm text-gray-600">
                         {sid ? (
@@ -113,18 +113,18 @@ export default async function ReceiptsPage({
                         )}
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full text-sm">
-                            <thead>
-                                <tr className="text-left text-gray-500">
-                                    <th className="py-2 pr-4">{t('fecha')}</th>
-                                    <th className="py-2 pr-4">{t('importe')}</th>
-                                    <th className="py-2 pr-4">{t('estado')}</th>
-                                    <th className="py-2 pr-4">{t('descripcion')}</th>
-                                    <th className="py-2 pr-4">{t('acciones')}</th>
+                    <div>
+                        <table role="table" className="deporteen-stacked-table w-full text-sm">
+                            <thead role="rowgroup">
+                                <tr role="row" className="text-left text-gray-500">
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('fecha')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('importe')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('estado')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('descripcion')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('acciones')}</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {payments.map((payment) => {
                                     const amountCents = payment.amount ?? null;
                                     const currency = payment.currency || 'EUR';
@@ -166,11 +166,13 @@ export default async function ReceiptsPage({
                                     const providerLabel = payment.provider || (payment.source === 'stripe' ? 'Stripe' : 'App');
 
                                     return (
-                                        <tr key={payment.id} className="border-t border-gray-100 align-top">
-                                            <td className="py-3 pr-4">
+                                        <tr role="row" key={payment.id} className="border-t border-gray-100 align-top">
+                                            <td role="cell" className="py-3 pr-4">
+                                                <span aria-hidden="true" className="deporteen-cell-label">{t('fecha')}</span>
                                                 {formatDateISO(payment.paidAt, intlLocale)}
                                             </td>
-                                            <td className="py-3 pr-4">
+                                            <td role="cell" className="py-3 pr-4">
+                                                <span aria-hidden="true" className="deporteen-cell-label">{t('importe')}</span>
                                                 <div className="flex flex-col gap-1">
                                                     <span className="font-medium text-gray-900">{amountFormatted}</span>
                                                     {refundDescription && (
@@ -178,12 +180,14 @@ export default async function ReceiptsPage({
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="py-3 pr-4">
+                                            <td role="cell" className="py-3 pr-4">
+                                                <span aria-hidden="true" className="deporteen-cell-label">{t('estado')}</span>
                                                 <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>
                                                     {badgeLabel}
                                                 </span>
                                             </td>
-                                            <td className="py-3 pr-4">
+                                            <td role="cell" className="py-3 pr-4">
+                                                <span aria-hidden="true" className="deporteen-cell-label">{t('descripcion')}</span>
                                                 <div className="flex flex-col gap-1">
                                                     <span className="text-gray-800">{payment.description || 'Stripe checkout'}</span>
                                                     <span className="text-xs uppercase tracking-wide text-gray-400">{providerLabel}</span>
@@ -192,7 +196,7 @@ export default async function ReceiptsPage({
                                                     )}
                                                 </div>
                                             </td>
-                                            <td className="py-3 pr-4">
+                                            <td role="cell" className="py-3 pr-4">
                                                 {payment.receiptUrl ? (
                                                     <a
                                                         href={payment.receiptUrl}

@@ -8,10 +8,11 @@ import { useT } from '@/i18n/I18nProvider';
 export default function SportsMobileNav() {
     const path = usePathname();
     const t = useT();
-    const isAccount = path === '/account' || path.startsWith('/account/');
-    const isHistory = path.startsWith('/players/') && path.includes('/competitions/');
-    const isSportsPage = path === '/dashboard' || path.startsWith('/players/') || path === '/matches/new' || /^\/matches\/[^/]+$/.test(path);
-    if (!isAccount && !isSportsPage) return null;
+    const section = path.split('/')[1];
+    const isAccount = ['account', 'subscription', 'billing'].includes(section);
+    const isHistory = ['players', 'matches', 'gallery'].includes(section) && path !== '/matches/new';
+    const hasMatchControls = path.startsWith('/matches/') && path.endsWith('/live');
+    if (hasMatchControls || (!isAccount && !isHistory && !['dashboard', 'matches'].includes(section))) return null;
 
     const destinations = [
         { href: '/dashboard', Icon: House, label: t('mi_panel'), current: path === '/dashboard' },

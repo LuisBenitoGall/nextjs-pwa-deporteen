@@ -20,7 +20,7 @@ export default function Submit({
     ...rest
 }: SubmitProps) {
     const base =
-    'w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition disabled:opacity-60';
+    'deporteen-submit w-full bg-green-800 text-white font-bold py-3 hover:bg-green-950 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 disabled:opacity-60';
 
     return (
         <button

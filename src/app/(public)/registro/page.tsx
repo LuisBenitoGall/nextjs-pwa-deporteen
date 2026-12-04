@@ -197,7 +197,7 @@ export default function RegistroPage() {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="deporteen-surface space-y-4">
                 <Input
                     type="text"
                     {...register('name')}

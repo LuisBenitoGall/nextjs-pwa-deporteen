@@ -261,7 +261,7 @@ export default function AccountEditPage() {
 
             {/* Panels */}
             {tab === 'profile' ? (
-                <form onSubmit={onSubmitProfile} className="space-y-4">
+                <form onSubmit={onSubmitProfile} className="deporteen-surface space-y-4">
                     {profileErr && (
                         <div className="mb-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
                             {profileErr}

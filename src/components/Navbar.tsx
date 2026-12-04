@@ -420,7 +420,7 @@ export default function Navbar({
 
     return (
         <nav
-            className={`fixed left-0 right-0 z-50 border-b border-green-200 bg-green-100 text-slate-100 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-green-100 dark:border-zinc-700 dark:bg-zinc-950/80 ${hasSubscriptionBanner ? 'top-10' : 'top-0'}`}
+            className={`fixed left-0 right-0 z-50 border-b border-green-950/10 bg-green-50/95 text-green-950 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-950/80 ${hasSubscriptionBanner ? 'top-10' : 'top-0'}`}
         >
             <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-8">
                 {/* Brand */}

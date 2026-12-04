@@ -57,7 +57,7 @@ export default function Select({
     : 'text-base';
 
   const finalClassName = [
-    'w-full border border-gray-300 bg-white rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-50',
+    'deporteen-field w-full border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-green-600/30',
     fontSizeClass,
     sizeHeightClasses,
   isPlaceholderShown ? 'text-sm' : '',

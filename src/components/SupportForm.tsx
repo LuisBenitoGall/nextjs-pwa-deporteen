@@ -48,7 +48,7 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
     }
 
     return (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="deporteen-surface space-y-4">
             {/* Honeypot */}
             <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
 

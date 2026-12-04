@@ -446,7 +446,7 @@ export default async function AccountPage() {
             )}
 
             {/* Tarjeta de datos personales */}
-            <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-6 deporteen-surface">
                 <div className="flex items-center justify-between">
                     <h2 className="text-base font-semibold text-gray-800">{t('datos_personales')}</h2>
 
@@ -484,19 +484,14 @@ export default async function AccountPage() {
             </section>
 
             {/* Tabla de suscripciones */}
-            <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-8 deporteen-surface">
                 <div className="flex items-center justify-between">
                     <h2 className="text-base font-semibold text-gray-800">{t('suscripciones')}</h2>
                 </div>
 
                 {/* Scroll horizontal en móvil, suave en desktop, inercia iOS */}
                 <div
-                    className="relative -mx-4 sm:mx-0 mt-4 overflow-x-auto md:overflow-visible px-4 sm:px-0 md:scroll-smooth"
-                    style={{
-                        WebkitOverflowScrolling: 'touch',
-                        WebkitMaskImage:
-                        'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)'
-                    }}
+                    className="mt-4"
                 >
                     {subs.length === 0 ? (
                         <div>
@@ -509,26 +504,26 @@ export default async function AccountPage() {
                             </Link>
                         </div>
                     ) : (
-                        <table className="min-w-[720px] md:min-w-full text-sm">
-                            <thead>
-                                <tr className="text-left text-gray-500">
+                        <table role="table" className="deporteen-stacked-table w-full text-sm">
+                            <thead role="rowgroup">
+                                <tr role="row" className="text-left text-gray-500">
                                     {/* Columna pegajosa */}
-                                    <th className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('estado')}</th>
-                                    <th className="py-2 pr-4 text-center">{t('importe')}</th>
-                                    <th className="py-2 pr-4 text-center">{t('inicio')}</th>
-                                    <th className="py-2 pr-4 text-center">{t('fin')}</th>
-                                    <th className="py-2 pr-4 text-center">{t('acciones')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('estado')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('importe')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('inicio')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('fin')}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('acciones')}</th>
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {subs.map((s) => (
-                                    <tr key={s.id} className="border-t border-gray-100">
+                                    <tr role="row" key={s.id} className="border-t border-gray-100">
                                         {/* celda pegajosa con sombra lateral sutil */}
-                                        <td
-                                            className="py-3 pr-4 sticky left-0 z-10 bg-white"
-                                            style={{ boxShadow: 'inset -8px 0 8px -8px rgba(0,0,0,0.08)' }}
+                                        <td role="cell"
+                                            className="py-3 pr-4"
                                         >
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('estado')}</span>
                                             <span
                                                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                                 s.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
@@ -538,7 +533,8 @@ export default async function AccountPage() {
                                             </span>
                                         </td>
 
-                                        <td className="py-3 pr-4 text-center">
+                                        <td role="cell" className="py-3 pr-4 text-center">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('importe')}</span>
                                             {s.amount == null || s.amount === 0 ? (
                                               <span className="text-gray-900 font-medium">Free</span>
                                             ) : (
@@ -549,10 +545,12 @@ export default async function AccountPage() {
                                             )}
                                         </td>
 
-                                        <td className="py-3 pr-4 text-right">{formatDate(s.start, intlLocale)}</td>
-                                        <td className="py-3 pr-4 text-right">{formatDate(s.end, intlLocale)}</td>
+                                        <td role="cell" className="py-3 pr-4 text-right">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('inicio')}</span>{formatDate(s.start, intlLocale)}</td>
+                                        <td role="cell" className="py-3 pr-4 text-right">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('fin')}</span>{formatDate(s.end, intlLocale)}</td>
 
-                                        <td className="py-3 pr-4 text-right">
+                                        <td role="cell" className="py-3 pr-4 text-right">
                                             {/* Mantengo tus clases del botón tal cual */}
                                             <form action={renewSubscription}>
                                               <input type="hidden" name="subId" value={s.id} />
@@ -578,7 +576,7 @@ export default async function AccountPage() {
             </section>
 
             {/* Facturas recientes */}
-            <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-8 deporteen-surface">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
                         <h2 className="text-base font-semibold text-gray-900">
@@ -622,7 +620,7 @@ export default async function AccountPage() {
             </section>
 
             {/* Jugadores registrados */}
-            <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-8 deporteen-surface">
                 <div className="flex items-center justify-between">
                     <h2 className="text-base font-semibold text-gray-800">{t('deportistas') || 'Deportistas'}</h2>
 
@@ -640,12 +638,7 @@ export default async function AccountPage() {
                 </div>
 
                 <div
-                    className="relative -mx-4 sm:mx-0 mt-4 overflow-x-auto md:overflow-visible px-4 sm:px-0 md:scroll-smooth"
-                    style={{
-                    WebkitOverflowScrolling: 'touch',
-                    WebkitMaskImage:
-                        'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)'
-                    }}
+                    className="mt-4"
                 >
                     {players.length === 0 ? (
                         <div className="text-sm">
@@ -664,30 +657,31 @@ export default async function AccountPage() {
                             )}
                         </div>
                     ) : (
-                        <table className="min-w-[560px] md:min-w-full text-sm">
-                            <thead>
-                              <tr className="text-left text-gray-500">
+                        <table role="table" className="deporteen-stacked-table w-full text-sm">
+                            <thead role="rowgroup">
+                              <tr role="row" className="text-left text-gray-500">
                                 {/* Columna pegajosa */}
-                                {/* <th className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('nombre') || 'Nombre'}</th> */}
-                                <th className="py-2 pr-4">{t('nombre') || 'Nombre'}</th>
-                                <th className="py-2 pr-4 text-center">{t('fecha_alta') || 'Fecha de alta'}</th>
-                                <th className="py-2 pr-4 text-center">{t('acciones') || 'Acciones'}</th>
+                                {/* <th role="columnheader" scope="col" className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('nombre') || 'Nombre'}</th> */}
+                                <th role="columnheader" scope="col" className="py-2 pr-4">{t('nombre') || 'Nombre'}</th>
+                                <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('fecha_alta') || 'Fecha de alta'}</th>
+                                <th role="columnheader" scope="col" className="py-2 pr-4 text-center">{t('acciones') || 'Acciones'}</th>
                               </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {players.map((p) => (
-                                    <tr key={p.id} className="border-t border-gray-100">
-                                        <td
-                                            className="py-3 pr-4 sticky left-0 z-10 bg-white"
-                                            style={{ boxShadow: 'inset -8px 0 8px -8px rgba(0,0,0,0.08)' }}
+                                    <tr role="row" key={p.id} className="border-t border-gray-100">
+                                        <td role="cell"
+                                            className="py-3 pr-4"
                                         >
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('nombre')}</span>
                                             <span className="font-medium text-gray-900 break-words">{p.display}</span>
                                         </td>
-                                        <td className="py-3 pr-4 text-right">
+                                        <td role="cell" className="py-3 pr-4 text-right">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('fecha_alta')}</span>
                                             {formatDate(p.created_at, intlLocale)}
                                         </td>
-                                        <td className="py-3 pr-4 text-right">
+                                        <td role="cell" className="py-3 pr-4 text-right">
                                             {/* Ver detalle del jugador */}
                                             <Link
                                             href={`/players/${p.id}`}

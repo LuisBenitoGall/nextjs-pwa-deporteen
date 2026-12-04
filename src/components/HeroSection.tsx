@@ -38,12 +38,12 @@ function FeatureCard({
     icon: string;
 }) {
     return (
-        <div className="h-full flex flex-col rounded-xl bg-white p-4 md:p-5 ring-1 ring-gray-200 shadow-sm hover:shadow-md hover:ring-green-200 transition">
+        <div className="deporteen-surface h-full">
             {/* Layout interno estable: header + body */}
             <div className="grid gap-y-1">
                 {/* HEADER: icono + título en una sola fila, siempre alineados */}
                 <div className="col-span-2 flex items-center gap-3 md:gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-green-600">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-800">
                         <Image src={icon} alt="" width={20} height={20} className="invert" />
                     </div>
                     <h3 className="m-0 text-[16px] md:text-[17px] font-semibold leading-6 text-gray-900">
@@ -103,12 +103,12 @@ export default function HeroSection() {
     }));
 
     return (
-        <section className="px-0 pb-20 pt-8 home_">
+        <section className="home_ space-y-6 pb-12 pt-3 sm:space-y-8">
             {/* Bloque principal */}
-            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div className="grid items-center gap-6 rounded-[2rem] bg-green-950 p-5 text-white sm:p-8 md:grid-cols-[1.05fr_0.95fr]">
                 {/* Texto principal */}
-                <div className="text-center md:text-left">
-                    <span className="inline-block bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+                <div className="min-w-0">
+                    <span className="mb-4 inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-950">
                         {t('claim')}
                     </span>
 
@@ -119,27 +119,23 @@ export default function HeroSection() {
                         minDistanceCm={0.5}
                         className="inline-block"
                     >
-                        <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight tracking-tight text-green-700">
+                        <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
                             {t('titulo')}
                         </h1>
                     </LogoScatter>
 
-                    <p className="mt-6 text-lg text-gray-600">
+                    <p className="mt-3 text-base leading-relaxed text-green-50 sm:mt-4 sm:text-lg">
                         {t('descripcion')}
                     </p>
                     {authChecked && !session && (
-                        <div className="mt-8 flex flex-col sm:flex-row justify-center md:justify-start gap-4">
-                            <Link href="/registro">
-                                <button className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-3 rounded-lg shadow transition">
+                        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                            <Link href="/registro" className="flex min-h-12 items-center justify-center rounded-xl bg-green-100 px-4 text-center font-bold text-green-950 hover:bg-white">
                                     {t('registrate')}
-                                </button>
-                            </Link>
+                                </Link>
 
-                            <Link href="/login">
-                                <button className="border border-green-600 text-green-600 hover:bg-green-50 font-semibold px-6 py-3 rounded-lg transition">
+                            <Link href="/login" className="flex min-h-12 items-center justify-center rounded-xl border border-green-200/50 px-4 text-center font-semibold text-white hover:bg-white/10">
                                     {t('login')}
-                                </button>
-                            </Link>
+                                </Link>
                         </div>
                     )}
                 </div>
@@ -151,51 +147,50 @@ export default function HeroSection() {
                         alt={t('alt_hero_image') || 'Hero'}
                         width={640}
                         height={480}
-                        className="w-full max-w-md rounded-xl shadow-lg h-auto"
+                        className="aspect-[4/3] w-full max-w-md rounded-3xl object-cover"
                         priority
                     />
                 </div>
             </div>
 
             {/* Texto */}
-            <div className="max-w-7xl mx-auto grid grid-cols-1 items-center rounded-lg bg-orange-50 my-8 py-8 px-6">
-                <p className="font-bold text-gray-600 text-md text-justify">
+            <div className="deporteen-surface">
+                <p className="leading-relaxed text-gray-700">
                     {t('home_main_text1')}
                 </p>
             </div>
 
             {/* Bloque deportes */}
-            <div className="max-w-7xl mx-auto grid grid-cols-1 items-center rounded-lg bg-green-50 my-8 py-8 px-6" id="block-sports">
-                <h2 className="text-3xl font-bold text-foreground text-center mb-3 w-full">{ t('deportes') }</h2>
-                <p className="text-center m-0 font-bold text-gray-500">{t('home_deportes_texto')}</p>
+            <div className="deporteen-surface" id="block-sports">
+                <h2 className="deporteen-title mb-2">{ t('deportes') }</h2>
+                <p className="text-sm text-gray-600">{t('home_deportes_texto')}</p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-6 mt-8">
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                     {sports.map((sport) => (
                         <div key={sport.slug} aria-label={sport.name} className="group">
-                            <div className="relative flex flex-col items-center gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-green-200">
+                            <div className="flex h-full flex-col items-center gap-2 rounded-2xl border border-green-100 bg-green-50 p-3 sm:p-4">
                                 <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-50 ring-1 ring-green-100">
                                     <Image
                                         src={sport.icon}
                                         alt={sport.name}
                                         width={80}
                                         height={80}
-                                        className="h-[80px] w-[80px] object-contain transition group-hover:scale-[1.03]"
+                                        className="size-16 object-contain"
                                     />
                                 </div>
                                 <span className="text-sm font-semibold text-gray-800 text-center">{sport.name}</span>
-                                <div className="mt-1 h-px w-10 bg-gray-200" />
                             </div>
                         </div>
                     ))}
                 </div>
 
-                <p className="text-center mt-7 font-bold text-gray-500">
-                    <Link href="/contacto" className="text-green-500 hover:underline">{t('contacta')}</Link> {t('contacta_nuevo_deporte')}
+                <p className="mt-5 text-sm text-gray-700">
+                    <Link href="/contacto" className="font-semibold text-green-800 underline">{t('contacta')}</Link> {t('contacta_nuevo_deporte')}
                 </p>
             </div>
 
             {/* Bloque características */}
-            <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 md:gap-6 items-stretch rounded-xl bg-gray-100 my-8 py-8 px-6">
+            <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 md:grid-cols-3">
                 {features.map(({ id, ...f }) => (
                     <FeatureCard key={id} {...f} />
                 ))}

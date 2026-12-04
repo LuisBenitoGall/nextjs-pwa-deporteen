@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ArrowDownRight, ArrowUpRight, Equal } from 'lucide-react';
 import PageLoadError from '@/components/PageLoadError';
 import { intlLocaleTag } from '@/i18n/config';
 import { tServer } from '@/i18n/server';
@@ -8,6 +9,12 @@ import { loadLiveMatchInitialData } from '@/lib/matches/loadLiveMatchInitialData
 import { getSportIconPath } from '@/lib/sports';
 import { resolveSportStatFieldLabel } from '@/lib/sports/statFieldLabel';
 import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
+
+const outcomeStyles = {
+    win: { label: 'partido_victoria', Icon: ArrowUpRight, color: 'bg-green-100 text-green-950' },
+    loss: { label: 'partido_derrota', Icon: ArrowDownRight, color: 'bg-rose-100 text-rose-950' },
+    draw: { label: 'partido_empate', Icon: Equal, color: 'bg-amber-100 text-amber-950' },
+};
 
 export default async function MatchPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -32,6 +39,10 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     const rival = match.rival_team_name || t('equipo_rival');
     const [localTeam, visitingTeam] = match.is_home ? [ownTeam, rival] : [rival, ownTeam];
     const [localScore, visitingScore] = match.is_home ? [match.my_score, match.rival_score] : [match.rival_score, match.my_score];
+    const { my_score: ownScore, rival_score: rivalScore } = match;
+    const outcome = ownScore === null || rivalScore === null
+        ? null
+        : outcomeStyles[ownScore > rivalScore ? 'win' : ownScore < rivalScore ? 'loss' : 'draw'];
     const statistics = Object.entries(match.stats ?? {}).filter(([, value]) =>
         typeof value === 'number' || typeof value === 'string',
     );
@@ -57,9 +68,17 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                     </div>
                     {icon && <Image src={icon} width={52} height={52} alt={sport?.name || ''} className="size-13 shrink-0 rounded-xl bg-white p-1 object-contain" />}
                 </div>
-                <p className="mt-4 text-4xl font-extrabold tabular-nums" aria-label={t('marcador') + ': ' + (localScore ?? '—') + ' – ' + (visitingScore ?? '—')}>
-                    {localScore ?? '—'} <span aria-hidden="true">–</span> {visitingScore ?? '—'}
-                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
+                    <p className="text-4xl font-extrabold tabular-nums" aria-label={t('marcador') + ': ' + (localScore ?? '—') + ' – ' + (visitingScore ?? '—')}>
+                        {localScore ?? '—'} <span aria-hidden="true">–</span> {visitingScore ?? '—'}
+                    </p>
+                    {outcome && (
+                        <span className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + outcome.color}>
+                            <outcome.Icon aria-hidden="true" className="size-4" />
+                            {t(outcome.label)}
+                        </span>
+                    )}
+                </div>
             </header>
             {statistics.length > 0 && (
                 <section className="rounded-2xl border border-green-950/10 bg-white p-4">

@@ -1,4 +1,7 @@
 {
+  "partido_victoria": "Garaipena",
+  "partido_derrota": "Porrota",
+  "partido_empate": "Berdinketa",
   "partidos_recientes": "Azken partidak",
   "partidos_recientes_vacio": "Oraindik ez dago azken partidarik.",
   "partidos_recientes_error": "Ezin izan dira azken partidak kargatu.",

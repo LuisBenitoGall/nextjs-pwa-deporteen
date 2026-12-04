@@ -1,5 +1,6 @@
 // src/app/players/[id]/page.tsx
 import Image from 'next/image';
+import { getSportIconPath } from '@/lib/sports';
 import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -281,7 +282,7 @@ export default async function PlayerDetailPage({
             </div>
 
             {/* Info del jugador */}
-            <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-8 deporteen-surface">
                 <div className="flex items-center gap-4">
                     <div className="h-16 w-16 overflow-hidden rounded-full bg-gray-100">
                         {canUseNextImage(avatarUrl) ? (
@@ -343,7 +344,7 @@ export default async function PlayerDetailPage({
             </section>
 
             {/* Competiciones actuales */}
-            <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+            <section className="mt-8 deporteen-surface">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <h2 className="text-lg font-semibold">
                         {t('competiciones')}.{' '}
@@ -434,49 +435,47 @@ export default async function PlayerDetailPage({
 
                 {/* Contenedor con scroll horizontal en móvil, suave en desktop, inercia iOS */}
                 <div
-                className="relative -mx-4 sm:mx-0 mt-4 overflow-x-auto md:overflow-visible px-4 sm:px-0 md:scroll-smooth"
-                aria-label={t('tabla_desplazar_horizontal') || 'Desplaza horizontalmente para ver la tabla completa'}
-                style={{
-                  WebkitOverflowScrolling: 'touch',
-                  WebkitMaskImage:
-                    'linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)'
-                }}
+                className="mt-4"
                 >
                     {competitions.length === 0 ? (
                         <p className="text-sm text-gray-500">{t('sin_competiciones_actuales')}</p>
                     ) : (
-                        <table className="min-w-[760px] md:min-w-full text-sm">
-                            <thead>
-                                <tr className="text-left text-gray-500">
+                        <table role="table" className="deporteen-stacked-table w-full text-sm">
+                            <thead role="rowgroup">
+                                <tr role="row" className="text-left text-gray-500">
                                     {/* th pegajoso en móvil */}
-                                    <th className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('nombre') || 'Competición'}</th>
-                                    <th className="py-2 pr-4">{t('deporte') || 'Deporte'}</th>
-                                    <th className="py-2 pr-4">{t('club') || 'Club'}</th>
-                                    <th className="py-2 pr-4">{t('equipo') || 'Equipo'}</th>
-                                    <th className="py-2 text-center">{t('partidos') || 'Partidos'}</th>
-                                    <th className="py-2 text-center">{t('acciones') || 'Acciones'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4 sticky left-0 z-10 bg-white">{t('nombre') || 'Competición'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('deporte') || 'Deporte'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('club') || 'Club'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 pr-4">{t('equipo') || 'Equipo'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 text-center">{t('partidos') || 'Partidos'}</th>
+                                    <th role="columnheader" scope="col" className="py-2 text-center">{t('acciones') || 'Acciones'}</th>
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {competitions.map((c: any) => (
-                                    <tr key={c.id} className="border-t border-gray-100">
+                                    <tr role="row" key={c.id} className="border-t border-gray-100">
                                         {/* td pegajoso en móvil con leve sombra lateral para separar */}
-                                        <td
-                                            className="py-3 pr-4 sticky left-0 z-10 bg-white"
-                                            style={{ boxShadow: 'inset -8px 0 8px -8px rgba(0,0,0,0.08)' }}
+                                        <td role="cell"
+                                            className="py-3 pr-4"
                                         >
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('nombre')}</span>
                                             <div className="font-medium text-gray-900 break-words">
                                               {c.name || t('no_definida')}
                                             </div>
                                         </td>
-                                        <td className="py-3 pr-4">{c?.sport?.name || '—'}</td>
-                                        <td className="py-3 pr-4">{c?.club?.name || '—'}</td>
-                                        <td className="py-3 pr-4">{c?.team?.name || '—'}</td>
-                                        <td className="py-3 pr-2 text-center tabular-nums">
+                                        <td role="cell" className="py-3 pr-4">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('deporte')}</span>{c?.sport?.name || '—'}</td>
+                                        <td role="cell" className="py-3 pr-4">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('club')}</span>{c?.club?.name || '—'}</td>
+                                        <td role="cell" className="py-3 pr-4">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('equipo')}</span>{c?.team?.name || '—'}</td>
+                                        <td role="cell" className="py-3 pr-2 text-center tabular-nums">
+                                            <span aria-hidden="true" className="deporteen-cell-label">{t('partidos')}</span>
                                             {matchesCountByComp.get(c.id) ?? 0}
                                         </td>
-                                        <td className="py-3 pr-4">
+                                        <td role="cell" className="py-3 pr-4">
                                             <div className="flex items-center justify-end gap-2 flex-wrap md:flex-nowrap">
                                                 {/* Nuevo partido con competition en query */}
                                                 {isActiveSubscription && (
@@ -536,7 +535,7 @@ export default async function PlayerDetailPage({
 
             {/* Historial */}
             {previousSeasons.length > 0 && (
-                <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+                <section className="mt-8 deporteen-surface">
                     <h2 className="text-base font-semibold text-gray-800">{t('historial') || 'Historial'}</h2>
 
                     <div className="mt-4 overflow-x-auto">

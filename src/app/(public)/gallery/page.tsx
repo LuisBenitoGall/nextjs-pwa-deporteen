@@ -343,7 +343,7 @@ export default function MyGalleryPage() {
       ) : (
         <div className="space-y-10">
           {groups.map(({ match, media }) => (
-            <section key={match.id}>
+            <section key={match.id} className="deporteen-surface">
               {/* Group header */}
               <div className="flex flex-wrap items-center gap-3 mb-4 pb-3 border-b border-gray-200">
                 <div className="flex items-center gap-2">

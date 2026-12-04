@@ -69,7 +69,7 @@ export default async function PublicLayout({ children }: { children: React.React
             <InstallBanner />
 
             <main
-                className={`mx-auto w-full max-w-5xl px-6 py-10 flex-1 ${showSubscriptionExpiredBanner ? 'mt-20 sm:mt-[6.5rem]' : 'mt-10'}`}
+                className={`deporteen-app mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10 ${showSubscriptionExpiredBanner ? 'mt-20 sm:mt-[6.5rem]' : 'mt-10'}`}
             >
                 <div className="mx-auto w-full max-w-3xl">
                     <Suspense fallback={<PublicSegmentLoading />}>

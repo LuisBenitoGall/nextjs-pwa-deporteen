@@ -1,4 +1,7 @@
 {
+  "partido_victoria": "Vitoria",
+  "partido_derrota": "Derrota",
+  "partido_empate": "Empate",
   "partidos_recientes": "Partidos recentes",
   "partidos_recientes_vacio": "Aínda non hai partidos recentes.",
   "partidos_recientes_error": "Non se puideron cargar os partidos recentes.",

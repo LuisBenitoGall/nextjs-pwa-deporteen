@@ -8,3 +8,8 @@
 
 - [ ] Ejecutar lint, comprobación de tipos, pruebas y compilación.
 - [ ] Verificar el recorrido autenticado con datos de prueba en móvil.
+
+## 3. Continuidad del rediseño
+
+- [x] Mostrar victoria, derrota o empate junto al marcador.
+- [x] Unificar portada, formularios, navegación y listados móviles de deportistas y cuenta.

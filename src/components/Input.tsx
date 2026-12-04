@@ -12,7 +12,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export default function Input({ label, error, containerClassName, className, type, id, name, noSpinner, maxLength, maxlength, helpText, ...props }: InputProps) {
-  const baseClasses = 'w-full bg-white px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-50';
+  const baseClasses = 'deporteen-field w-full bg-white px-4 py-2 border focus:outline-none focus:ring-2 focus:ring-green-600/30';
   const errorClasses = error ? 'border-red-400' : 'border-gray-300';
   const numberAlign = type === 'number' ? 'text-right' : '';
   const spinnerClass = type === 'number' && noSpinner ? 'no-spinner' : '';

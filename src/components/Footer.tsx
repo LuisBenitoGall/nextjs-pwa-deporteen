@@ -5,16 +5,15 @@ import FooterPreferencesLink from './FooterPreferencesLink'; // client child
 
 export default async function Footer() {
     const year = new Date().getFullYear();
-    const tApi = await tServer();
-    const t = typeof tApi === 'function' ? tApi : (tApi as any)?.t;
+    const { t } = await tServer();
 
     return (
-        <footer className="mt-16 border-t border-green-100 bg-green-50 text-sm text-gray-700">
-            <div className="mx-auto max-w-5xl px-6 py-10">
+        <footer className="mt-10 border-t border-green-950/10 bg-green-50/95 text-sm text-gray-700">
+            <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
                 <div className="grid gap-8 sm:grid-cols-3">
                     {/* Menú común */}
                     <div>
-                        <h3 className="mb-2 font-semibold text-gray-900">{t('menu')}</h3>
+                        <h3 className="mb-2 font-extrabold text-green-950">{t('menu')}</h3>
                         <ul className="space-y-1">
                             <li><Link className="hover:underline" href={ROUTES.HOME}>{t('inicio')}</Link></li>
                             <li><Link className="hover:underline" href={ROUTES.DASHBOARD}>{t('mi_panel')}</Link></li>

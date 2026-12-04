@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
       {ok && <div className="mb-3 rounded border border-green-300 bg-green-50 p-2 text-sm text-green-800">{ok}</div>}
       {err && <AuthErrorNotice presentation={presentationFromAuthMessage(err)} />}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="deporteen-surface space-y-4">
         <Input
           type="email"
           name="email"
