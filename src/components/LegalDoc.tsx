@@ -86,10 +86,10 @@ export default function LegalDoc({ doc }: { doc: DocId }) {
     const html = sections
       .map((s: Section) => {
         const titleHtml = s.title
-          ? `<h2 class="text-xl font-semibold mb-2">${applyPlaceholders(s.title, vars)}</h2>`
+          ? `<h2>${applyPlaceholders(s.title, vars)}</h2>`
           : '';
-        const bodyHtml = `<div class="prose max-w-none">${applyPlaceholders(s.html, vars)}</div>`;
-        return `<section class="mb-6">${titleHtml}${bodyHtml}</section>`;
+        const bodyHtml = `<div>${applyPlaceholders(s.html, vars)}</div>`;
+        return `<section>${titleHtml}${bodyHtml}</section>`;
       })
       .join('');
 
@@ -97,8 +97,8 @@ export default function LegalDoc({ doc }: { doc: DocId }) {
   }, [sections, vars]);
 
   return (
-    <div className="mx-auto max-w-3xl p-4 leading-relaxed">
+    <article className="deporteen-surface deporteen-legal min-w-0">
       <div dangerouslySetInnerHTML={{ __html: content }} />
-    </div>
+    </article>
   );
 }

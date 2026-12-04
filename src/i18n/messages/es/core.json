@@ -329,6 +329,8 @@
   "partido_nuevo_selecciona_deportista": "Selecciona el deportista para el que quieres registrar un partido.",
   "partido_ver": "Ver partido",
   "partido_volver": "Volver al partido",
+  "partido_resumen_volver": "Volver al resumen del partido",
+  "partido_editar_datos": "Editar datos del partido",
   "partidos": "Partidos",
   "partidos_balance": "Balance partidos",
   "partidos_competicion": "Partidos competición",

@@ -1,5 +1,5 @@
 ﻿import { notFound, redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { loadCompetitionMatchesInitialData } from '@/lib/competitions/loadCompetitionMatchesInitialData';
 import { getSubscriptionState } from '@/lib/subscriptions';
 import { tServer } from '@/i18n/server';
@@ -15,10 +15,8 @@ export default async function MatchesByCompetitionPage({
 }) {
   const { id: playerId, competitionId } = await params;
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = await createSupabaseServerClientReadOnly();
+  const { user } = await getServerUser();
 
   if (!user) {
     redirect(`/login?next=/players/${playerId}/competitions/${competitionId}/matches`);

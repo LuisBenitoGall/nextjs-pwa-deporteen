@@ -12,4 +12,9 @@
 ## 3. Continuidad del rediseño
 
 - [x] Mostrar victoria, derrota o empate junto al marcador.
+- [x] Ordenar Mi Panel y adaptar la ficha del deportista y el alta de partido a la opción B de Figma.
+- [x] Priorizar las estadísticas individuales y alinear total y promedio en cada tarjeta.
+- [x] Unificar la navegación de deportistas, temporadas anteriores y formularios de competición.
+- [x] Adaptar suscripción, renovación y almacenamiento cloud con planes legibles en móvil y consumo visible en la gestión cloud.
 - [x] Unificar portada, formularios, navegación y listados móviles de deportistas y cuenta.
+- [x] Adaptar alta, edición y avatares de deportistas, contacto, confirmación de correo, conexión y vistas legales.

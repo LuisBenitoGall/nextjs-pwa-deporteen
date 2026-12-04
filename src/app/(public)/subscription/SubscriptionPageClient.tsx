@@ -21,7 +21,8 @@ import { LIMITS } from '@/config/constants';
 
 import Input from '@/components/Input';
 import Submit from '@/components/Submit';
-import TitleH1 from '@/components/TitleH1';
+import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import BillingPageHeader from '@/components/subscription/BillingPageHeader';
 
 const FAKE_MODE = process.env.NEXT_PUBLIC_FAKE_PLANS === '1';
 
@@ -294,6 +295,7 @@ export default function SubscriptionPageClient({
     };
 
     const isMultiPlan = paidPlans.length > 1;
+    const selectedPlan = paidPlans.find(plan => plan.id === selectedPlanId) ?? (paidPlans.length === 1 ? paidPlans[0] : undefined);
 
     const formatDate = (iso?: string) => {
         if (!iso) return '';
@@ -306,154 +308,122 @@ export default function SubscriptionPageClient({
     };
 
     return (
-        <div>
-            <TitleH1>{t('suscripcion')}</TitleH1>
+        <div className="mx-auto max-w-4xl space-y-4 pb-8">
+            <BillingPageHeader
+                title={t('suscripcion')}
+                description={t('suscripcion_texto1')}
+                backLabel={authenticated ? t('cuenta_mi_volver') : undefined}
+            />
 
-            <div className="p-4 space-y-4">
-                {subActive && (
-                <div className="rounded-lg border border-green-600 bg-green-50 px-4 py-3 text-green-800">
-                    {t('suscripcion')} activa. {subEndsAt ? `Fin del periodo: ${formatDate(subEndsAt)}` : ''}
+            {statusBanner === 'success' && (
+                <div role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
+                    <p>{t('pago_completado')}</p>
+                    <Link href="/players/new" className="mt-1 inline-flex min-h-11 items-center font-semibold underline">
+                        {t('deportista_agregar')}
+                    </Link>
                 </div>
-                )}
+            )}
+            {statusBanner === 'cancel' && (
+                <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{t('pago_cancelado')}</p>
+            )}
+            {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{error}</p>}
 
-                <p>{t('suscripcion_texto1')}</p>
+            {subActive && (
+                <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
+                    <CheckCircle2 size={20} className="shrink-0 text-green-800" aria-hidden="true" />
+                    <div>
+                        <p className="font-semibold">{t('suscripcion')} · {t('activo')}</p>
+                        {subEndsAt && <p>{t('storage_active_until')} {formatDate(subEndsAt)}</p>}
+                    </div>
+                </div>
+            )}
 
-                <div className="space-y-2">
+            <section className="deporteen-surface">
                 <Input
+                    id="subscription-units"
                     label={t('deportistas_num')}
                     type="number"
                     min={1}
                     max={LIMITS.CHECKOUT_MAX_UNITS}
                     value={units}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setUnits(Math.min(Math.max(1, parseInt(e.target.value || '1', 10)), LIMITS.CHECKOUT_MAX_UNITS))
+                        setUnits(Math.min(Math.max(1, parseInt(e.target.value || '1', 10)), LIMITS.CHECKOUT_MAX_UNITS))
                     }
                     noSpinner
-                    containerClassName="w-1/2"
+                    containerClassName="w-full sm:max-w-48"
                 />
-                <p dangerouslySetInnerHTML={{ __html: t('suscripcion_texto2') }} />
-                </div>
-
+                <p className="text-sm leading-relaxed text-gray-700" dangerouslySetInnerHTML={{ __html: t('suscripcion_texto2') }} />
                 {units === 1 && (
-                <>
-                    <form onSubmit={useCode} className="flex gap-2">
-                    <Input
-                        value={code}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
-                        placeholder={t('codigo_tengo')}
-                        containerClassName="w-1/2 mb-0"
-                    />
-                    <button
-                        type="submit"
-                        className="w-1/2 h-[40.5px] rounded-lg bg-gray-600 text-white flex items-center justify-center hover:bg-gray-700"
-                    >
-                        {t('codigo_usar')}
-                    </button>
+                    <form onSubmit={useCode} className="mt-4 grid items-end gap-2 border-t border-green-950/10 pt-4 sm:grid-cols-[1fr_auto]">
+                        <Input
+                            id="subscription-code"
+                            label={t('codigo_tengo')}
+                            value={code}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
+                            containerClassName="!mb-0"
+                        />
+                        <button type="submit" className="min-h-11 rounded-xl border border-green-800/30 bg-white px-4 font-semibold text-green-950 hover:bg-green-50">
+                            {t('codigo_usar')}
+                        </button>
                     </form>
-
-                    <div className="text-center">{t('o')}</div>
-                </>
                 )}
+            </section>
 
-                {(isMultiPlan || (paidPlans.length === 1 && !loadingPlans)) && paidPlans.length > 0 && (
-                    <div className={`grid gap-4 ${paidPlans.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'max-w-sm'}`}>
-                        {loadingPlans
-                        ? Array.from({ length: Math.max(paidPlans.length, 3) }).map((_, i) => (
-                            <div
-                                key={i}
-                                className="animate-pulse h-44 rounded-xl border border-green-600 bg-gray-100"
-                            />
-                            ))
-                        : paidPlans.map((p) => {
-                            const selected = selectedPlanId === p.id;
-                            const yrs = yearsFromDays(p.days);
-                            const total = euros(p.amount_cents);
-                            const perYear = p.days > 0
-                              ? (p.amount_cents / 100 / (yrs || 1)).toFixed(2)
-                              : '0.00';
-                            const lifetime = isLifetime({ days: p.days });
+            {(loadingPlans || paidPlans.length > 0) && (
+                <div aria-busy={loadingPlans} className={`grid gap-3 ${paidPlans.length === 1 ? 'sm:max-w-sm' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+                    {loadingPlans ? (
+                        <p role="status" className="deporteen-surface text-sm text-gray-700">{t('cargando')}</p>
+                    ) : paidPlans.map((plan) => {
+                        const selected = selectedPlan?.id === plan.id;
+                        const years = yearsFromDays(plan.days);
 
-                            return (
-                                <button
-                                key={p.id}
+                        return (
+                            <button
+                                key={plan.id}
                                 type="button"
-                                onClick={() => setSelectedPlanId(p.id)}
+                                onClick={() => setSelectedPlanId(plan.id)}
                                 aria-pressed={selected}
-                                disabled={paidPlans.length === 1}
-                                className={[
-                                    'relative text-left rounded-xl border p-5 transition flex flex-col justify-start',
-                                    'border-green-600',
-                                    paidPlans.length > 1 ? 'hover:bg-green-50 cursor-pointer' : 'cursor-default',
-                                    selected ? 'ring-2 ring-green-700 bg-green-50' : '',
-                                ].join(' ')}
-                                >
-                                    <div className="text-sm font-medium text-gray-800">{p.name || p.nameKey}</div>
-                                    {subPlanId === p.id && (
-                                        <span className="absolute top-3 right-3 inline-flex items-center rounded bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">
-                                        Activo
-                                        </span>
-                                    )}
-
-                                    <div className="mt-2 text-3xl font-extrabold">
-                                        {total}€
-                                        <span className="text-sm ml-2 font-normal text-gray-600">
-                                        x {t('jugador')}
-                                        </span>
-                                    </div>
-
-                                    <div className="mt-1 text-xs text-gray-600">
-                                        {lifetime ? (
-                                        <>{t('acceso_vida')}</>
-                                        ) : (
-                                        <>
-                                            ≈ {perYear} € / {t('any')} · {t('duracion')}: {p.days} {t('dias')}{' '}
-                                            {yrs >= 1 ? `(≈${yrs} ${t('años')})` : null}
-                                        </>
-                                        )}
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-
-                <div>
-                    <Submit
-                        onClick={goStripe}
-                        text={subActive ? (t('ampliar_suscripcion') || t('suscripcion_stripe')) : t('suscripcion_stripe')}
-                        loadingText={t('enviando') ?? t('suscripcion_stripe')}
-                        disabled={loadingPlans || paidPlans.length === 0 || (isMultiPlan && !selectedPlanId)}
-                    />
-
-                    <div className="mt-4 px-4 py-6 rounded-lg bg-gray-200 text-gray-700">
-                        <span className="inline-flex h-5 w-5 mr-2 items-center justify-center rounded bg-[#635BFF] text-white font-bold">
-                        S
-                        </span>
-                        <span className="font-bold">{t('stripe_pago_seguro')}</span>
-                        <br />
-                        <br />
-                        <p dangerouslySetInnerHTML={{ __html: t('suscripcion_planes_texto') }} />
-                    </div>
+                                disabled={!isMultiPlan}
+                                className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-green-800 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 ${selected ? 'bg-green-50 ring-1 ring-green-800' : 'bg-white hover:bg-green-50'}`}
+                            >
+                                <span className="flex w-full flex-wrap items-start justify-between gap-2 text-sm font-bold text-green-950">
+                                    <span className="break-words">{plan.name || plan.nameKey}</span>
+                                    {subActive && subPlanId === plan.id && <span className="rounded-full bg-green-100 px-2 py-1 text-xs">{t('activo')}</span>}
+                                </span>
+                                <span className="flex flex-wrap items-baseline gap-x-2">
+                                    <span className="text-3xl font-extrabold tabular-nums text-green-950">{euros(plan.amount_cents)} €</span>
+                                    <span className="text-sm text-gray-600">× {t('jugador')}</span>
+                                </span>
+                                <span className="text-sm text-gray-700">
+                                    {isLifetime({ days: plan.days })
+                                        ? t('acceso_vida')
+                                        : `≈ ${(plan.amount_cents / 100 / (years || 1)).toFixed(2)} € / ${t('any')} · ${t('duracion')}: ${plan.days} ${t('dias')}`}
+                                </span>
+                            </button>
+                        );
+                    })}
                 </div>
+            )}
 
-                {statusBanner === 'success' && (
-                    <div className="rounded border p-3 bg-green-50 text-green-800 space-y-2">
-                        <p>{t('pago_completado')}</p>
-                        <Link
-                            href="/players/new"
-                            className="inline-block font-medium underline text-green-900"
-                        >
-                            {t('deportista_agregar') || 'Añadir deportista'}
-                        </Link>
+            <section className="deporteen-surface space-y-3">
+                {selectedPlan && (
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-green-50 px-3 py-2 text-green-950" aria-live="polite">
+                        <span className="text-sm">{t('importe')} · {units} × {euros(selectedPlan.amount_cents)} €</span>
+                        <strong className="text-xl tabular-nums">{euros(selectedPlan.amount_cents * units)} €</strong>
                     </div>
                 )}
-                {statusBanner === 'cancel' && (
-                    <div className="rounded border p-3 bg-yellow-50 text-yellow-800">
-                        {t('pago_cancelado')}
-                    </div>
-                )}
-                {error && <div className="rounded border p-3 bg-red-50 text-red-700">{error}</div>}
-            </div>
+                <Submit
+                    onClick={goStripe}
+                    text={subActive ? t('ampliar_suscripcion') : t('suscripcion_stripe')}
+                    loadingText={t('enviando')}
+                    disabled={loadingPlans || !selectedPlan}
+                />
+                <div className="flex items-center gap-2 text-sm font-semibold text-green-950">
+                    <ShieldCheck size={18} aria-hidden="true" />
+                    {t('stripe_pago_seguro')}
+                </div>
+                <p className="text-sm leading-relaxed text-gray-700" dangerouslySetInnerHTML={{ __html: t('suscripcion_planes_texto') }} />
+            </section>
         </div>
     );
 }

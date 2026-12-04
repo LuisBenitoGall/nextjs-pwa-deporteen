@@ -4,10 +4,9 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Link from 'next/link';
 import MatchListItem from '@/components/MatchListItem';
-import { getSportIconPath } from '@/lib/sports';
-import Image from 'next/image';
+import SportLabel from '@/components/SportLabel';
 import { useT } from '@/i18n/I18nProvider';
-import TitleH1 from '@/components/TitleH1';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { LIMITS } from '@/config/constants';
 import type { CompetitionMatchesInitialPayload } from '@/lib/competitions/loadCompetitionMatchesInitialData';
 
@@ -30,7 +29,6 @@ export default function MatchesByCompetitionView({
   const [tab, setTab] = useState<'matches' | 'charts'>('matches');
   const { competition, matches, season, sport } = initial;
 
-  const sportIcon = getSportIconPath(sport?.name || undefined);
   const pageSize = LIMITS.MATCH_LIST_PAGE_SIZE;
   const [visibleCount, setVisibleCount] = useState<number>(pageSize);
   const visibleMatches = matches.slice(0, visibleCount);
@@ -41,69 +39,59 @@ export default function MatchesByCompetitionView({
 
   return (
     <div>
-      <div className="flex items-start gap-3">
-      {sportIcon && <Image src={sportIcon} width={48} height={48} alt={sport?.name || ''} className="size-12 shrink-0 object-contain" />}
-      <TitleH1>
-        {t('partidos_competicion') || 'Partidos'}: {competition.name}
-        {seasonLabel ? <span className="text-gray-500"> {seasonLabel}</span> : null}
-      </TitleH1>
-      </div>
-
-      {listTruncated && tab === 'matches' && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {t('match_list_truncated', { n: String(visibleMatches.length), total: String(matches.length) })
-            || `Mostrando los primeros ${visibleMatches.length} de ${matches.length} partidos.`}
-        </p>
-      )}
-
-      <div className="mb-6 flex gap-2 flex-wrap">
-        <Link href={'/players/' + playerId} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-800/20 bg-white px-3 font-semibold text-green-950">
-          <span aria-hidden="true">‹</span> {t('perfil_ver')}
+      <header className="space-y-4">
+        <Link href={'/players/' + playerId} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-white px-3 font-semibold text-green-950">
+          <ChevronLeft aria-hidden="true" className="size-4" />
+          {t('perfil_ver')}
         </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-green-950 p-5 text-white sm:p-6">
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm text-green-100">{t('partidos_competicion')}{seasonLabel && ' · ' + seasonLabel}</p>
+              <h1 className="break-words text-2xl font-extrabold">{competition.name}</h1>
+            </div>
+            <SportLabel sport={sport} size={48} />
+          </div>
+          {isActiveSubscription && (
+            <Link
+              href={'/players/' + playerId + '/matches/new?competition=' + competition.id}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-green-100 px-4 font-bold text-green-950 hover:bg-white sm:w-auto"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('partido_nuevo')}
+            </Link>
+          )}
+        </div>
+      </header>
 
-        {isActiveSubscription && (
-          <Link
-            href={'/players/' + playerId + '/matches/new?competition=' + competition.id}
-            className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm text-white font-bold hover:bg-green-700"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>{t('partido_nuevo')}</span>
-          </Link>
-        )}
-
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-green-950/10 bg-white p-1">
         <button
           type="button"
           onClick={() => setTab('matches')}
           aria-pressed={tab === 'matches'}
-          className={`font-semibold px-3 py-2 rounded-lg transition ${
-            tab === 'matches'
-              ? 'bg-green-600 hover:bg-green-700 text-white shadow'
-              : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm'
-          }`}
+          className={'min-h-11 rounded-xl px-2 font-semibold transition ' + (
+            tab === 'matches' ? 'bg-green-800 text-white' : 'text-green-950 hover:bg-green-50'
+          )}
         >
           {t('partidos')}
         </button>
-
         <button
           type="button"
           onClick={() => setTab('charts')}
           aria-pressed={tab === 'charts'}
-          className={`font-semibold px-3 py-2 rounded-lg transition ${
-            tab === 'charts'
-              ? 'bg-green-600 hover:bg-green-700 text-white shadow'
-              : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm'
-          }`}
+          className={'min-h-11 rounded-xl px-2 font-semibold transition ' + (
+            tab === 'charts' ? 'bg-green-800 text-white' : 'text-green-950 hover:bg-green-50'
+          )}
         >
           {t('estadisticas')}
         </button>
       </div>
+
+      {listTruncated && tab === 'matches' && (
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {t('match_list_truncated', { n: String(visibleMatches.length), total: String(matches.length) })}
+        </p>
+      )}
 
       {tab === 'matches' ? (
         <section aria-label={t('partidos')} className="mt-4">

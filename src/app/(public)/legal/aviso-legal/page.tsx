@@ -1,18 +1,5 @@
-'use client';
-import { useT } from '@/i18n/I18nProvider';
-
-// Components
-import LegalDoc from '@/components/LegalDoc';
-import TitleH1 from '@/components/TitleH1';
+import LegalPage from '@/components/LegalPage';
 
 export default function Page() {
-    const t = useT();
-
-    return (
-        <div>
-            <TitleH1>{t('aviso_legal')}</TitleH1>
-
-            <LegalDoc doc="legal_notice" />           
-        </div>
-    );
+    return <LegalPage doc="legal_notice" titleKey="aviso_legal" />;
 }

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { intlLocaleTag } from '@/i18n/config';
 import { tServer } from '@/i18n/server';
 import { getSeatStatus } from '@/lib/seats';
@@ -229,10 +229,10 @@ function PaymentsSkeleton() {
 }
 
 export default async function AccountPage() {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabaseServerClientReadOnly();
 
     // Usuario autenticado (validado por el servidor de Auth)
-    const { data: { user } } = await supabase.auth.getUser();
+    const { user } = await getServerUser();
     if (!user) redirect('/login');
     const userId = user.id;
 
@@ -447,12 +447,12 @@ export default async function AccountPage() {
 
             {/* Tarjeta de datos personales */}
             <section className="mt-6 deporteen-surface">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-gray-800">{t('datos_personales')}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold text-green-950">{t('datos_personales')}</h2>
 
                     <Link
                         href="/account/edit"
-                        className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-2 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-800/30 bg-white px-3 text-sm font-semibold text-green-950 hover:bg-green-50"
                     >
                         {/* icono lápiz simple */}
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" stroke="currentColor" strokeWidth="1.5"/><path d="M14.06 6.19l3.75 3.75" stroke="currentColor" strokeWidth="1.5"/></svg>

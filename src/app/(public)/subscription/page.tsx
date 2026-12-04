@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { tServer } from '@/i18n/server';
 import {
   applyI18nToPlans,
@@ -17,10 +17,8 @@ const PLAN_SELECT =
   'id, name, days, amount_cents, currency, active, free, metadata, stripe_price_id';
 
 export default async function SubscriptionPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = await createSupabaseServerClientReadOnly();
+  const { user } = await getServerUser();
   const { t } = await tServer();
 
   if (!user) {

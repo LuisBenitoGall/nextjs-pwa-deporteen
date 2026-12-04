@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import Link from 'next/link';
+import { Check, CheckCircle2, Cloud, ShieldCheck } from 'lucide-react';
 import { useT } from '@/i18n/I18nProvider';
-import TitleH1 from '@/components/TitleH1';
+import CloudUsageStatus from '@/components/cloud/CloudUsageStatus';
+import BillingPageHeader from '@/components/subscription/BillingPageHeader';
 import Submit from '@/components/Submit';
 import {
     LOCAL_STORAGE_PLANS,
@@ -13,16 +14,6 @@ import {
     type StoragePlanChoice,
 } from '@/lib/storage-plans';
 
-// ─── Icono de check ─────────────────────────────────────────────────────────
-function CheckIcon() {
-    return (
-        <svg className="h-4 w-4 shrink-0 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-        </svg>
-    );
-}
-
-// ─── Card de un plan ─────────────────────────────────────────────────────────
 function PlanCard({
     plan,
     selected,
@@ -34,87 +25,41 @@ function PlanCard({
     selected: boolean;
     currentPlanId: string | null;
     onSelect: () => void;
-    t: (k: string, v?: Record<string, any>) => string;
+    t: ReturnType<typeof useT>;
 }) {
-    const isActive  = currentPlanId === plan.id;
-    const priceYear = storagePriceEuros(plan.amount_cents);
+    const isActive = currentPlanId === plan.id;
 
     return (
         <button
             type="button"
             onClick={onSelect}
             aria-pressed={selected}
-            className={[
-                'relative text-left rounded-2xl border-2 p-5 flex flex-col transition-all duration-200',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
-                selected
-                    ? 'border-indigo-500 bg-indigo-50 shadow-lg shadow-indigo-100'
-                    : 'border-gray-200 bg-white hover:border-indigo-300 hover:shadow-md',
-                plan.popular ? 'ring-2 ring-indigo-200' : '',
-            ].join(' ')}
+            className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-green-800 p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 ${selected ? 'bg-green-50 ring-1 ring-green-800' : 'bg-white hover:bg-green-50'}`}
         >
-            {/* Badges */}
-            <div className="absolute -top-3 right-4 flex gap-1.5">
-                {plan.popular && (
-                    <span className="inline-flex items-center rounded-full bg-indigo-600 px-3 py-0.5 text-xs font-bold text-white shadow">
-                        {t('storage_badge_popular')}
+            <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-green-950">
+                <span className="break-words">{plan.name}</span>
+                {isActive && <span className="rounded-full bg-green-100 px-2 py-1 text-xs">{t('storage_badge_activo')}</span>}
+                {plan.popular && <span className="rounded-full bg-green-100 px-2 py-1 text-xs">{t('storage_badge_popular')}</span>}
+                {plan.maxCapacity && <span className="rounded-full bg-green-100 px-2 py-1 text-xs">{t('storage_badge_max')}</span>}
+            </span>
+            <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-3xl font-extrabold tabular-nums text-green-950">{plan.gb_amount} GB</span>
+                <span className="text-sm text-gray-700">
+                    <strong className="text-lg tabular-nums text-green-950">{storagePriceEuros(plan.amount_cents)} €</strong> {t('storage_por_anio')}
+                </span>
+            </span>
+            <span className="grid w-full gap-2 border-t border-green-950/10 pt-3">
+                {plan.featureKeys.map(key => (
+                    <span key={key} className="flex items-start gap-2 text-sm text-gray-700">
+                        <Check size={15} className="mt-0.5 shrink-0 text-green-800" aria-hidden="true" />
+                        {t(key, { GB: plan.gb_amount })}
                     </span>
-                )}
-                {plan.maxCapacity && (
-                    <span className="inline-flex items-center rounded-full bg-violet-600 px-3 py-0.5 text-xs font-bold text-white shadow">
-                        {t('storage_badge_max')}
-                    </span>
-                )}
-                {isActive && (
-                    <span className="inline-flex items-center rounded-full bg-green-600 px-3 py-0.5 text-xs font-bold text-white shadow">
-                        {t('storage_badge_activo')}
-                    </span>
-                )}
-            </div>
-
-            {/* Nombre del plan */}
-            <div className="mt-2 text-sm font-semibold text-gray-500 uppercase tracking-wide">
-                {plan.name}
-            </div>
-
-            {/* Almacenamiento destacado */}
-            <div className="mt-1 flex items-end gap-1.5">
-                <span className="text-4xl font-extrabold text-gray-900">{plan.gb_amount}</span>
-                <span className="mb-1 text-xl font-bold text-gray-500">GB</span>
-            </div>
-
-            {/* Precio */}
-            <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-2xl font-extrabold text-indigo-700">{priceYear}€</span>
-                <span className="text-sm text-gray-500">{t('storage_por_anio')}</span>
-            </div>
-
-            {/* Separador */}
-            <div className="my-4 h-px bg-gray-100" />
-
-            {/* Features */}
-            <ul className="flex flex-col gap-2">
-                {plan.featureKeys.map((fk) => {
-                    const text = t(fk, { GB: plan.gb_amount });
-                    return (
-                        <li key={fk} className="flex items-start gap-2 text-xs text-gray-600">
-                            <CheckIcon />
-                            <span>{text === fk ? fk : text}</span>
-                        </li>
-                    );
-                })}
-            </ul>
-
-            {/* Indicator de selección */}
-            <div className={[
-                'mt-4 h-1 w-full rounded-full transition-all',
-                selected ? 'bg-indigo-500' : 'bg-gray-100',
-            ].join(' ')} />
+                ))}
+            </span>
         </button>
     );
 }
 
-// ─── Página principal ─────────────────────────────────────────────────────────
 export default function StorageSubscriptionPage() {
     const t = useT();
 
@@ -280,138 +225,84 @@ export default function StorageSubscriptionPage() {
         } catch { return iso; }
     };
 
-    // ── Render ────────────────────────────────────────────────────────────────
     return (
-        <div>
-            <TitleH1>{t('storage_cloud_title')}</TitleH1>
+        <div className="mx-auto max-w-4xl space-y-4 pb-8">
+            <BillingPageHeader title={t('storage_cloud_title')} description={t('storage_cloud_subtitle')} backLabel={t('cuenta_mi_volver')} />
 
-            <div className="mb-6 flex gap-2">
-                <Link href="/account">
-                    <button className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <span>{t('cuenta_mi_volver')}</span>
-                    </button>
-                </Link>
-            </div>
+            {statusBanner === 'success' && (
+                <p role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">{t('storage_pago_completado')}</p>
+            )}
+            {statusBanner === 'cancel' && (
+                <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{t('storage_pago_cancelado')}</p>
+            )}
+            {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{error}</p>}
 
-            <div className="mx-auto max-w-3xl px-4 pb-12 space-y-6">
-
-                {/* Banner de suscripción activa */}
-                {isStorageActive && (
-                    <div className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 px-5 py-4">
-                        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-500">
-                            <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                            </svg>
-                        </div>
+            {isStorageActive && (
+                <section className="deporteen-surface space-y-3">
+                    <div className="flex items-start gap-3">
+                        <CheckCircle2 size={20} className="shrink-0 text-green-800" aria-hidden="true" />
                         <div>
-                            <p className="text-sm font-semibold text-green-800">
-                                {t('storage_ya_activo')} · {activeGb} GB
-                            </p>
-                            {activeUntil && (
-                                <p className="mt-0.5 text-xs text-green-600">
-                                    {t('storage_active_until')}: {formatDate(activeUntil)}
-                                </p>
-                            )}
+                            <h2 className="font-bold text-green-950">{t('storage_ya_activo')} · {activeGb} GB</h2>
+                            {activeUntil && <p className="text-sm text-gray-700">{t('storage_active_until')} {formatDate(activeUntil)}</p>}
                         </div>
                     </div>
-                )}
+                    <CloudUsageStatus enabled={isStorageActive} showUpgradeLink={false} />
+                </section>
+            )}
 
-                {/* Descripción */}
-                <div className="rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 px-5 py-4 border border-indigo-100">
-                    <p className="text-sm text-indigo-800 leading-relaxed">
-                        {t('storage_cloud_subtitle')}
-                    </p>
+            {loadingPlans ? (
+                <p role="status" className="deporteen-surface text-sm text-gray-700">{t('cargando')}</p>
+            ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {plans.map(plan => (
+                        <PlanCard
+                            key={plan.id}
+                            plan={plan}
+                            selected={selectedPlanId === plan.id}
+                            currentPlanId={activePlanId}
+                            onSelect={() => setSelectedPlanId(plan.id)}
+                            t={t}
+                        />
+                    ))}
                 </div>
+            )}
 
-                {/* Grid de planes */}
-                {loadingPlans ? (
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        {[0, 1, 2].map((i) => (
-                            <div key={i} className="animate-pulse h-64 rounded-2xl bg-gray-100" />
-                        ))}
-                    </div>
-                ) : (
-                    <div className="grid gap-6 pt-2 sm:grid-cols-3">
-                        {plans.map((plan) => (
-                            <PlanCard
-                                key={plan.id}
-                                plan={plan}
-                                selected={selectedPlanId === plan.id}
-                                currentPlanId={activePlanId}
-                                onSelect={() => setSelectedPlanId(plan.id)}
-                                t={t}
-                            />
-                        ))}
-                    </div>
-                )}
-
-                {/* CTA */}
-                <div className="space-y-3">
-                    <Submit
-                        onClick={goStripe}
-                        text={isStorageActive ? t('storage_renovar') : t('storage_checkout_btn')}
-                        loadingText={t('enviando') || 'Procesando…'}
-                        loading={checkoutLoading}
-                        disabled={!selectedPlanId || checkoutLoading}
-                        className="!bg-indigo-600 hover:!bg-indigo-700"
-                    />
-
-                    {/* Sello de seguridad Stripe */}
-                    <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#635BFF] text-white font-bold text-xs">
-                                S
-                            </span>
-                            <span className="text-sm font-semibold text-gray-700">{t('stripe_pago_seguro')}</span>
-                        </div>
-                        <p className="text-xs text-gray-500 leading-relaxed">
-                            {t('storage_stripe_texto')}
-                        </p>
-                    </div>
+            <section className="deporteen-surface space-y-3">
+                <Submit
+                    onClick={goStripe}
+                    text={isStorageActive ? t('storage_renovar') : t('storage_checkout_btn')}
+                    loadingText={t('enviando')}
+                    loading={checkoutLoading}
+                    disabled={loadingPlans || !selectedPlanId || checkoutLoading}
+                />
+                <div className="flex items-center gap-2 text-sm font-semibold text-green-950">
+                    <ShieldCheck size={18} aria-hidden="true" />
+                    {t('stripe_pago_seguro')}
                 </div>
+                <p className="text-sm leading-relaxed text-gray-700">{t('storage_stripe_texto')}</p>
+            </section>
 
-                {/* Banners de estado de pago */}
-                {statusBanner === 'success' && (
-                    <div className="rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 font-medium">
-                        {t('storage_pago_completado')}
-                    </div>
-                )}
-                {statusBanner === 'cancel' && (
-                    <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-                        {t('storage_pago_cancelado')}
-                    </div>
-                )}
-                {error && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                        {error}
-                    </div>
-                )}
-
-                {/* Lo que incluye todo plan */}
-                <div className="rounded-2xl border border-gray-200 bg-white px-5 py-5">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-3">
-                        {t('storage_what_includes_title')}
-                    </h3>
-                    <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
-                        {[
-                            'storage_include_r2',
-                            'storage_include_ssl',
-                            'storage_include_multi',
-                            'storage_include_stack',
-                            'storage_include_refund',
-                            'storage_include_soporte',
-                        ].map((k) => (
-                            <li key={k} className="flex items-start gap-2 text-xs text-gray-600">
-                                <CheckIcon />
-                                <span>{t(k)}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </div>
+            <section className="deporteen-surface">
+                <h2 className="mb-3 flex items-center gap-2 font-bold text-green-950">
+                    <Cloud size={18} aria-hidden="true" />
+                    {t('storage_what_includes_title')}
+                </h2>
+                <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                    {[
+                        'storage_include_r2',
+                        'storage_include_ssl',
+                        'storage_include_multi',
+                        'storage_include_stack',
+                        'storage_include_refund',
+                        'storage_include_soporte',
+                    ].map(key => (
+                        <li key={key} className="flex items-start gap-2 text-sm text-gray-700">
+                            <Check size={15} className="mt-0.5 shrink-0 text-green-800" aria-hidden="true" />
+                            {t(key)}
+                        </li>
+                    ))}
+                </ul>
+            </section>
         </div>
     );
 }

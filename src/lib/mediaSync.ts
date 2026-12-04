@@ -1,18 +1,7 @@
 import { idbGet } from './mediaLocal';
 import { supabaseBrowser } from './supabase/client';
 import { fetchWithTimeout } from './fetchWithTimeout';
-
-type PendingItem = {
-  id: string;
-  key: string;
-  matchId: string;
-  ext: string;
-  mime: string;
-  userId?: string;
-  playerId?: string | null;
-};
-
-const QUEUE_KEY = 'media_pending_queue_v1';
+import { MEDIA_QUEUE_KEY, readMediaQueue, type PendingItem } from './mediaSyncQueue';
 
 export type MediaSyncResult = {
   uploaded: number;
@@ -20,31 +9,23 @@ export type MediaSyncResult = {
   remaining: number;
 };
 
-function readQueue(): PendingItem[] {
-  try {
-    return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-
 function writeQueue(items: PendingItem[]) {
   try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+    localStorage.setItem(MEDIA_QUEUE_KEY, JSON.stringify(items));
   } catch {
     /* ignore quota */
   }
 }
 
 export function enqueue(item: PendingItem) {
-  const q = readQueue();
+  const q = readMediaQueue();
   q.push(item);
   writeQueue(q);
   void requestBackgroundMediaSync();
 }
 
 export function dequeue(id: string) {
-  const q = readQueue().filter((x) => x.id !== id);
+  const q = readMediaQueue().filter((x) => x.id !== id);
   writeQueue(q);
 }
 
@@ -82,7 +63,7 @@ async function uploadQueuedToRemote(it: PendingItem, blob: Blob): Promise<boolea
 }
 
 export async function trySyncAll(): Promise<MediaSyncResult> {
-  const items = readQueue();
+  const items = readMediaQueue();
   if (items.length === 0) {
     return { uploaded: 0, failed: 0, remaining: 0 };
   }
@@ -119,7 +100,7 @@ export async function trySyncAll(): Promise<MediaSyncResult> {
     }
   }
 
-  const remaining = readQueue().length;
+  const remaining = readMediaQueue().length;
   const result = { uploaded, failed, remaining };
 
   if (typeof window !== 'undefined' && (uploaded > 0 || failed > 0 || remaining > 0)) {
@@ -145,25 +126,4 @@ export async function requestBackgroundMediaSync(): Promise<void> {
   }
 
   void trySyncAll().catch(() => {});
-}
-
-let syncListenerBound = false;
-
-export function bindMediaSyncOnOnline(): void {
-  if (typeof window === 'undefined' || syncListenerBound) return;
-  syncListenerBound = true;
-
-  const run = () => {
-    void requestBackgroundMediaSync();
-  };
-
-  window.addEventListener('online', run);
-
-  if (navigator.serviceWorker) {
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data?.type === 'MEDIA_SYNC') run();
-    });
-  }
-
-  if (navigator.onLine) run();
 }

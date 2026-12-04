@@ -48,7 +48,7 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
     }
 
     return (
-        <form onSubmit={onSubmit} className="deporteen-surface space-y-4">
+        <form onSubmit={onSubmit} className="deporteen-surface space-y-3" aria-busy={submitting}>
             {/* Honeypot */}
             <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
 
@@ -58,6 +58,7 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
                         <Input
                             type="text"
                             name="name"
+                            autoComplete="name"
                             placeholder={t('nombre')}
                             label={t('nombre')}
                             required
@@ -68,6 +69,7 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
                         <Input
                             type="email"
                             name="email"
+                            autoComplete="email"
                             placeholder={t('email')}
                             label={t('email')}
                             required
@@ -79,8 +81,9 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <Input
-                        type="text"
+                        type="tel"
                         name="phone"
+                        autoComplete="tel"
                         placeholder={t('telf')}
                         label={`${t('telf')} (${t('opcional')})`}
                     />
@@ -142,7 +145,7 @@ const SupportFormComponent = ({ sessionUser, onSuccess }: { sessionUser: Session
                 />
             </div>
       
-            {err && <p className="text-sm text-red-700">{err}</p>}
+            {err && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{err}</p>}
         </form>
     );
 };

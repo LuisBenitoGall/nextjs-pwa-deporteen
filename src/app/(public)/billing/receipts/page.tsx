@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { intlLocaleTag } from '@/i18n/config';
 import { tServer } from '@/i18n/server';
 import { fetchUserPayments } from '@/lib/stripe-payments';
@@ -39,10 +39,10 @@ export default async function ReceiptsPage({
 }: {
     searchParams?: Promise<{ sid?: string; page?: string }>;
 }) {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabaseServerClientReadOnly();
 
     // Usuario autenticado (validado por el servidor de Auth)
-    const { data: { user } } = await supabase.auth.getUser();
+    const { user } = await getServerUser();
     if (!user) redirect('/login');
     const userId = user.id;
 

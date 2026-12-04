@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import NewPlayerForm from './NewPlayerForm';
 
 export default async function Page({ searchParams }: { searchParams?: Promise<Record<string, string>> }) {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabaseServerClientReadOnly();
 
     // Seguro: en servidor usa getUser(), no getSession()
-    const { data: { user } } = await supabase.auth.getUser();
+    const { user } = await getServerUser();
     if (!user) redirect('/login');
 
     // Seats: una única verdad

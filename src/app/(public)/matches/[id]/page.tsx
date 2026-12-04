@@ -1,17 +1,16 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowDownRight, ArrowUpRight, Equal } from 'lucide-react';
+import { ArrowDownRight, Equal, Trophy } from 'lucide-react';
 import PageLoadError from '@/components/PageLoadError';
 import { intlLocaleTag } from '@/i18n/config';
 import { tServer } from '@/i18n/server';
 import { loadLiveMatchInitialData } from '@/lib/matches/loadLiveMatchInitialData';
-import { getSportIconPath } from '@/lib/sports';
+import SportLabel from '@/components/SportLabel';
 import { resolveSportStatFieldLabel } from '@/lib/sports/statFieldLabel';
 import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 
 const outcomeStyles = {
-    win: { label: 'partido_victoria', Icon: ArrowUpRight, color: 'bg-green-100 text-green-950' },
+    win: { label: 'partido_victoria', Icon: Trophy, color: 'bg-green-100 text-green-950' },
     loss: { label: 'partido_derrota', Icon: ArrowDownRight, color: 'bg-rose-100 text-rose-950' },
     draw: { label: 'partido_empate', Icon: Equal, color: 'bg-amber-100 text-amber-950' },
 };
@@ -34,7 +33,6 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
 
     const { t, locale } = await tServer(profile?.locale || undefined);
     const { match, competition, sport, myTeam } = loaded.data;
-    const icon = getSportIconPath(sport?.name || undefined);
     const ownTeam = myTeam?.name || t('equipo');
     const rival = match.rival_team_name || t('equipo_rival');
     const [localTeam, visitingTeam] = match.is_home ? [ownTeam, rival] : [rival, ownTeam];
@@ -43,6 +41,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
     const outcome = ownScore === null || rivalScore === null
         ? null
         : outcomeStyles[ownScore > rivalScore ? 'win' : ownScore < rivalScore ? 'loss' : 'draw'];
+    const outcomeLabel = outcome ? t(outcome.label) : null;
     const statistics = Object.entries(match.stats ?? {}).filter(([, value]) =>
         typeof value === 'number' || typeof value === 'string',
     );
@@ -66,16 +65,20 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                         <p className="text-sm text-green-100">{context}</p>
                         <h1 className="mt-1 break-words text-2xl font-extrabold">{localTeam} – {visitingTeam}</h1>
                     </div>
-                    {icon && <Image src={icon} width={52} height={52} alt={sport?.name || ''} className="size-13 shrink-0 rounded-xl bg-white p-1 object-contain" />}
+                    <SportLabel sport={sport} />
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
-                    <p className="text-4xl font-extrabold tabular-nums" aria-label={t('marcador') + ': ' + (localScore ?? '—') + ' – ' + (visitingScore ?? '—')}>
+                <div className="mt-4 flex items-center gap-3 sm:gap-4">
+                    <p className="whitespace-nowrap text-4xl font-extrabold tabular-nums" aria-label={t('marcador') + ': ' + (localScore ?? '—') + ' – ' + (visitingScore ?? '—')}>
                         {localScore ?? '—'} <span aria-hidden="true">–</span> {visitingScore ?? '—'}
                     </p>
-                    {outcome && (
-                        <span className={'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ' + outcome.color}>
-                            <outcome.Icon aria-hidden="true" className="size-4" />
-                            {t(outcome.label)}
+                    {outcome && outcomeLabel && (
+                        <span
+                            role="img"
+                            aria-label={outcomeLabel}
+                            title={outcomeLabel}
+                            className={'inline-grid size-9 shrink-0 place-items-center rounded-full ' + outcome.color}
+                        >
+                            <outcome.Icon aria-hidden="true" className="size-5" />
                         </span>
                     )}
                 </div>
@@ -101,7 +104,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             )}
             <div className="grid grid-cols-2 gap-3">
                 <Link href={matchHref + '/gallery'} className="flex min-h-12 items-center justify-center rounded-xl border border-green-800/30 bg-white px-3 text-center font-semibold text-green-950">{t('galeria')}</Link>
-                <Link href={matchHref + '/live'} className="flex min-h-12 items-center justify-center rounded-xl bg-green-800 px-3 text-center font-semibold text-white">{t('editar')}</Link>
+                <Link href={matchHref + '/live'} className="flex min-h-12 items-center justify-center rounded-xl bg-green-800 px-3 text-center font-semibold text-white">{t('partido_editar')}</Link>
             </div>
         </article>
     );

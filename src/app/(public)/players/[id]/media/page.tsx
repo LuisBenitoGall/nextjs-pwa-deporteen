@@ -1,10 +1,11 @@
 // src/app/players/[id]/media/page.tsx
 import Image from 'next/image';
-import Link from 'next/link';
 import { redirect, notFound } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { getDictionary, makeT } from '@/i18n/dictionary';
 import TitleH1 from '@/components/TitleH1';
+import PageBackLink from '@/components/PageBackLink';
+import { UserRound } from 'lucide-react';
 import AvatarUploadForm from './AvatarUploadForm';
 
 type PageParams = { id: string };
@@ -50,9 +51,9 @@ export default async function PlayerMediaPage({
     params: Promise<PageParams>;
 }) {
     const { id } = await params;
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabaseServerClientReadOnly();
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { user } = await getServerUser();
     if (!user) redirect('/login');
 
     const { data: me } = await supabase
@@ -74,13 +75,9 @@ export default async function PlayerMediaPage({
     if (pErr) {
         return (
             <div className="max-w-xl mx-auto">
+                <PageBackLink href="/dashboard">{t('mi_panel_volver')}</PageBackLink>
                 <TitleH1>{t('avatares')}</TitleH1>
-                <div className="mt-4 rounded-xl border p-4 bg-red-50 text-red-800">
-                    {t('player_error_cargar')}
-                </div>
-                <div className="mt-4">
-                    <Link href="/dashboard" className="text-green-700 underline">{t('volver_panel')}</Link>
-                </div>
+                <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{t('player_error_cargar')}</p>
             </div>
         );
     }
@@ -118,36 +115,27 @@ export default async function PlayerMediaPage({
         row?.s ? `${row.s.year_start}-${row.s.year_end}` : String(row?.season_id ?? '—');
 
     return (
-        <div className="max-w-xl mx-auto">
-            <TitleH1>{t('avatares')} · <i>{player.full_name}</i></TitleH1>
-
-            {/* Botón volver */}
-            <div className="mb-6">
-                <Link
-                    href={`/players/${player.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm text-white font-semibold hover:bg-green-700"
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    {t('avatar_volver_deportista')}
-                </Link>
-            </div>
+        <div className="mx-auto max-w-xl space-y-4">
+            <PageBackLink href={`/players/${player.id}`}>{t('avatar_volver_deportista')}</PageBackLink>
+            <header>
+                <TitleH1 className="!mb-1 break-words">{t('avatares')}</TitleH1>
+                <p className="break-words text-sm font-semibold text-gray-600">{player.full_name}</p>
+            </header>
 
             {/* Temporada actual */}
-            <section className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
-                <h2 className="text-base font-semibold text-gray-800 mb-1">
+            <section className="deporteen-surface">
+                <h2 className="mb-1 flex flex-wrap items-baseline gap-x-2 font-bold text-green-950">
                     {t('temporada_actual')}
                     {currentSeason ? (
                         <>
                             {' '}
-                            <span className="text-gray-500 font-normal">
+                            <span className="text-sm font-semibold tabular-nums text-gray-600">
                                 {currentSeason.year_start}-{currentSeason.year_end}
                             </span>
                         </>
                     ) : null}
                 </h2>
-                <p className="text-xs text-gray-500 mb-4">{t('avatar_temporada')}</p>
+                <p className="mb-4 text-sm text-gray-600">{t('avatar_temporada')}</p>
 
                 {currentSeasonId ? (
                     <AvatarUploadForm
@@ -162,14 +150,14 @@ export default async function PlayerMediaPage({
 
             {/* Temporadas anteriores */}
             {pastRows.length > 0 && (
-                <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
-                    <h2 className="text-base font-semibold text-gray-800 mb-4">{t('temporadas')}</h2>
+                <section className="deporteen-surface">
+                    <h2 className="mb-3 font-bold text-green-950">{t('temporadas')}</h2>
 
-                    <ul className="divide-y divide-gray-100">
+                    <ul className="space-y-2">
                         {pastRows.map((row: any) => (
-                            <li key={row.season_id} className="flex items-center gap-4 py-3">
+                            <li key={row.season_id} className="flex flex-wrap items-center gap-3 rounded-xl border border-green-950/10 p-2">
                                 {/* Avatar */}
-                                <div className="h-12 w-12 overflow-hidden rounded-full bg-gray-100 flex-shrink-0">
+                                <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-green-50 text-green-900">
                                     {canUseNextImage(row.avatar) ? (
                                         <Image
                                             src={row.avatar}
@@ -180,14 +168,12 @@ export default async function PlayerMediaPage({
                                             className="h-full w-full object-cover"
                                         />
                                     ) : (
-                                        <div className="grid h-full w-full place-content-center text-xl text-gray-400">
-                                            🏃
-                                        </div>
+                                        <UserRound size={20} aria-hidden="true" />
                                     )}
                                 </div>
 
                                 {/* Etiqueta temporada */}
-                                <span className="flex-1 text-sm font-medium text-gray-700">
+                                <span className="min-w-0 flex-1 break-words text-sm font-semibold tabular-nums text-green-950">
                                     {seasonLabel(row)}
                                 </span>
 
@@ -198,13 +184,13 @@ export default async function PlayerMediaPage({
                                         <input type="hidden" name="season_id" value={row.season_id} />
                                         <button
                                             type="submit"
-                                            className="inline-flex items-center rounded-xl bg-red-100 border border-red-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-red-50"
+                                            className="inline-flex min-h-11 items-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-900 hover:bg-rose-100"
                                         >
                                             {t('eliminar')}
                                         </button>
                                     </form>
                                 ) : (
-                                    <span className="text-xs text-gray-400">{t('avatar_sin')}</span>
+                                    <span className="text-xs text-gray-600">{t('avatar_sin')}</span>
                                 )}
                             </li>
                         ))}

@@ -6,13 +6,15 @@ import { supabase } from '@/lib/supabase/client';
 import { LIMITS } from '@/config/constants';
 import { useT } from '@/i18n/I18nProvider';
 import { isSportActive } from '@/lib/sports';
-import { uploadAvatar } from '@/lib/uploadAvatar';
+import { uploadAvatar, validateImageFile } from '@/lib/uploadAvatar';
 import { withAuthLockRetry } from '@/lib/supabase/authClientErrors';
 
 import Input from '@/components/Input';
 import Select from '@/components/Select';
 import Submit from '@/components/Submit';
 import TitleH1 from '@/components/TitleH1';
+import PageBackLink from '@/components/PageBackLink';
+import SportLabel from '@/components/SportLabel';
 
 type Sport = { id: string; name: string; slug: string; active?: boolean | null };
 type Category = { id: string; name: string; sport_id: string; gender?: 'masculino' | 'femenino' | 'mixto' | null };
@@ -217,6 +219,17 @@ export default function NewPlayerForm({
         }
         }
 
+        const avatarFile = blocks[0]?.avatarFile;
+        if (avatarFile) {
+            try {
+                validateImageFile(avatarFile);
+            } catch (error) {
+                setErr(t(error instanceof Error && error.message === 'avatar_max_size' ? 'avatar_max_size' : 'avatar_formato_invalido'));
+                scrollErrorToTop();
+                return;
+            }
+        }
+
         setErr(null);
         setInfo(null);
         setBusy(true);
@@ -290,11 +303,7 @@ export default function NewPlayerForm({
         //const subscriptionId: string = row.subscription_id; // por si lo quieres para algo posterior
 
         // Avatar + player_seasons
-        const firstBlock = blocks[0];
-        let avatarPath: string | null = null;
-        if (firstBlock?.avatarFile) {
-            avatarPath = await saveAvatar(firstBlock.avatarFile, createdPlayerId, seasonId);
-        }
+        const avatarPath = avatarFile ? await saveAvatar(avatarFile, createdPlayerId, seasonId) : null;
         {
             const { error: psErr } = await supabase
             .from('player_seasons')
@@ -338,12 +347,13 @@ export default function NewPlayerForm({
     };
 
     return (
-        <div className="max-w-xl mx-auto relative">
+        <div className="relative mx-auto max-w-xl">
             <div ref={topRef} />
+            <PageBackLink href="/dashboard">{t('mi_panel_volver')}</PageBackLink>
             <TitleH1>{t('deportista_nuevo')}</TitleH1>
 
             {seatsRemaining !== null && seatsRemaining <= 0 && !pendingCode ? (
-                <div className="mt-2 mb-4 rounded border p-3 bg-yellow-50 text-yellow-900 text-sm">
+                <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                     <p className="font-medium mb-2">
                         {t('limite_deportistas_alcanzado') ?? 'Has alcanzado el límite de deportistas permitidos'}
                     </p>
@@ -352,23 +362,24 @@ export default function NewPlayerForm({
                     </p>
                     <a
                         href="/subscription"
-                        className="inline-block mt-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition"
+                        className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-green-800 px-4 text-sm font-semibold text-white hover:bg-green-950"
                     >
                         {t('ampliar_suscripcion') ?? 'Ampliar suscripción'}
                     </a>
                 </div>
             ) : (
-                <div className="mt-2 mb-4 rounded border p-3 bg-blue-50 text-blue-900 text-sm">
+                <div className="mb-4 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-950">
                     {t('player_nuevo_texto1')}: <b>{remaining}</b>.
                     {pendingCode && <span className="ml-2">· {t('codigo_detectado') ?? 'Código aplicado'}</span>}
                 </div>
             )}
 
-            {info && <div role="status" className="rounded border p-3 bg-green-50 text-green-700 mb-4">{info}</div>}
-            {err && <div role="alert" className="rounded border p-3 bg-red-50 text-red-700 mb-4">{err}</div>}
+            {info && <div role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-green-950">{info}</div>}
+            {err && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-900">{err}</div>}
 
             <form onSubmit={createOne} className="space-y-4" aria-busy={busy}>
-                <Input
+                <section className="deporteen-surface">
+                    <Input
                 id="player_full_name"
                 name="player_full_name"
                 value={name}
@@ -378,28 +389,30 @@ export default function NewPlayerForm({
                 required
                 />
 
-                <p>{t('player_nuevo_texto2')}</p>
+                    <p className="text-sm text-gray-700">{t('player_nuevo_texto2')}</p>
+                </section>
 
-                <h3 className="text-center font-bold">{t('temporada')} {seasonTitle}</h3>
+                <h2 className="text-lg font-bold text-green-950">{t('temporada')} {seasonTitle}</h2>
 
-                <div className="space-y-6">
+                <div className="space-y-3">
                 {blocks.map((b, i) => {
                     const sportCats = b.sportId ? categoriesBySport[b.sportId] || [] : [];
                     return (
-                    <div key={i} className="p-4 bg-gray-100 space-y-4 rounded-lg">
-                        <div className="flex items-center justify-between">
-                        <div className="font-medium">{t('participacion')} #{i + 1}</div>
+                    <section key={i} className="deporteen-surface min-w-0">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-bold text-green-950">{t('participacion')} {i + 1}</h3>
+                        <SportLabel sport={sports.find(sport => sport.id === b.sportId)} size={40} />
                         {blocks.length > 1 && (
-                            <button type="button" onClick={() => removeBlock(i)} className="text-sm text-red-600 hover:underline">
+                            <button type="button" onClick={() => removeBlock(i)} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-rose-800 hover:bg-rose-50">
                             {t('eliminar')}
                             </button>
                         )}
                         </div>
 
                         <div>
-                        <label className="text-sm font-medium">{t('deporte')}</label>
                         <Select
                             name={`sport_${i}`}
+                            label={t('deporte')}
                             value={b.sportId}
                             onChange={(e: ChangeEvent<HTMLSelectElement>) => setBlock(i, 'sportId', e.target.value)}
                             options={sports.map((s) => ({ value: s.id, label: s.name }))}
@@ -463,41 +476,40 @@ export default function NewPlayerForm({
 
                         {i === 0 && (
                         <div>
-                            <label className="text-sm font-medium block mb-1 text-gray-700">
-                            {t('avatar')} <small>({t('avatar_temporada')})</small>
-                            </label>
-                            <label htmlFor={`avatar_file_${i}`} className="flex items-center justify-center border-2 border-dashed rounded-lg p-6 bg-white cursor-pointer hover:bg-gray-100">
+                            <p className="mb-1 text-sm font-medium text-gray-700">{t('avatar')} <small>({t('avatar_temporada')})</small></p>
+                            <label htmlFor={`avatar_file_${i}`} className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-green-800/35 bg-green-50/50 p-4 hover:bg-green-50 focus-within:ring-2 focus-within:ring-green-800">
                             <input
                                 id={`avatar_file_${i}`}
                                 name={`avatar_file_${i}`}
                                 type="file"
                                 accept="image/*"
-                                className="hidden"
+                                className="sr-only"
+                                aria-label={t('imagen_selec')}
                                 onChange={(e) => {
                                 const f = e.target.files?.[0] || null;
                                 setBlock(i, 'avatarFile', f);
                                 }}
                             />
-                            <div className="text-center">
-                                <div className="text-sm">
-                                {b.avatarFile ? `Seleccionado: ${b.avatarFile.name}` : t('imagen_selec')}
+                            <div className="min-w-0 text-center">
+                                <div className="break-words text-sm font-semibold text-green-950">
+                                {b.avatarFile?.name || t('imagen_selec')}
                                 </div>
-                                <div className="text-xs text-gray-500">{t('imagenes_guarda_local')}</div>
+                                <div className="text-xs text-gray-500">{t('avatar_max_size')}</div>
                             </div>
                             </label>
                         </div>
                         )}
-                    </div>
+                    </section>
                     );
                 })}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 mt-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                 <button
                     type="button"
                     onClick={addBlock}
                     disabled={!canAddMore(blocks.length)}
-                    className={`h-12 w-full rounded-lg border text-sm font-medium ${canAddMore(blocks.length) ? 'bg-white hover:bg-gray-50' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                    className="min-h-12 w-full rounded-xl border border-green-800/30 bg-white px-3 py-2 text-sm font-semibold text-green-950 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     + {t('participacion_add')}
                 </button>

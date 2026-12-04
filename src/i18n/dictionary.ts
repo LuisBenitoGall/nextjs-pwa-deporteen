@@ -14,12 +14,11 @@ export type GetDictionaryOptions = {
 };
 
 async function loadChunks(locale: Locale, chunks: I18nLazyChunk[]): Promise<Dict> {
-  const parts: Partial<Record<I18nLazyChunk, Dict>> = {};
-  for (const chunk of chunks) {
-    parts[chunk] = await importLazyChunk(locale, chunk);
-  }
-  const core = await importCoreMessages(locale);
-  return mergeLocaleMessages(core, parts) as Dict;
+  const [core, parts] = await Promise.all([
+    importCoreMessages(locale),
+    Promise.all(chunks.map(async chunk => [chunk, await importLazyChunk(locale, chunk)] as const)),
+  ]);
+  return mergeLocaleMessages(core, Object.fromEntries(parts)) as Dict;
 }
 
 export async function getDictionary(

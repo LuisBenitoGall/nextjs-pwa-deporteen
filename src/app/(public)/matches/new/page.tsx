@@ -1,12 +1,13 @@
 import Link from 'next/link';
+import { ChevronRight, UserRound } from 'lucide-react';
+import PageBackLink from '@/components/PageBackLink';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { tServer } from '@/i18n/server';
-import TitleH1 from '@/components/TitleH1';
 
 export default async function MatchesNewShortcutPage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const supabase = await createSupabaseServerClientReadOnly();
+  const { user } = await getServerUser();
   if (!user) redirect('/login?next=/matches/new');
 
   const { data: me } = await supabase.from('users').select('locale').eq('id', user.id).maybeSingle();
@@ -24,11 +25,12 @@ export default async function MatchesNewShortcutPage() {
   }
 
   return (
-    <div className="max-w-xl mx-auto">
-      <TitleH1>{t('partido_nuevo') || 'Nuevo partido'}</TitleH1>
-      <p className="text-sm text-gray-600 mb-4">
-        {t('partido_nuevo_selecciona_deportista') || 'Selecciona el deportista para el que quieres registrar un partido.'}
-      </p>
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageBackLink href="/dashboard">{t('mi_panel_volver')}</PageBackLink>
+      <header className="space-y-1">
+        <h1 className="text-3xl font-extrabold tracking-tight text-green-950">{t('partido_nuevo')}</h1>
+        {players?.length ? <p className="text-sm text-gray-700">{t('partido_nuevo_selecciona_deportista')}</p> : null}
+      </header>
 
       {!players?.length ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
@@ -43,9 +45,13 @@ export default async function MatchesNewShortcutPage() {
             <li key={p.id}>
               <Link
                 href={`/players/${p.id}/matches/new`}
-                className="block rounded-xl border border-gray-200 bg-white px-4 py-3 hover:bg-gray-50"
+                className="flex min-h-16 items-center gap-3 rounded-2xl border border-green-950/10 bg-white p-3 font-semibold text-green-950 hover:bg-green-50"
               >
-                {p.full_name}
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-green-100">
+                  <UserRound size={20} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 break-words">{p.full_name}</span>
+                <ChevronRight className="shrink-0" size={18} aria-hidden="true" />
               </Link>
             </li>
           ))}

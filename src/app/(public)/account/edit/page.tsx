@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { LockKeyhole, UserRound } from 'lucide-react';
 
 import { supabase } from '@/lib/supabase/client';
 import { useT, useLocale } from '@/i18n/I18nProvider'; // ajusta la ruta si difiere en tu proyecto
@@ -13,13 +13,16 @@ import Input from '@/components/Input';
 import Select from '@/components/Select';
 import Submit from '@/components/Submit';
 import TitleH1 from '@/components/TitleH1';
+import PageBackLink from '@/components/PageBackLink';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 // Validation
 import { z } from 'zod';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-type TabKey = 'profile' | 'password';
+const tabClassName = 'min-h-11 min-w-0 gap-2 whitespace-normal rounded-xl px-2 py-2 text-center font-semibold text-green-950 hover:bg-green-50 data-[state=active]:bg-green-800 data-[state=active]:text-white focus-visible:ring-green-800';
+const fieldClassName = 'scroll-mb-20 sm:scroll-mb-0';
 
 type UserRow = {
     id: string;
@@ -55,7 +58,6 @@ export default function AccountEditPage() {
     const router = useRouter();
     const { locale, setLocale, locales } = useLocale();
 
-    const [tab, setTab] = useState<TabKey>('profile');
     const [initialEmail, setInitialEmail] = useState('');
     const [authUserId, setAuthUserId] = useState<string | null>(null);
     const [loadingUser, setLoadingUser] = useState(true);
@@ -209,7 +211,8 @@ export default function AccountEditPage() {
     if (loadingUser) {
         return (
             <div className="mx-auto max-w-2xl p-4">
-                <div className="animate-pulse rounded-lg border p-6">
+                <div role="status" className="deporteen-surface animate-pulse">
+                    <span className="sr-only">{t('cargando')}</span>
                     <div className="mb-4 h-6 w-40 rounded bg-gray-200" />
                     <div className="mb-2 h-4 w-full rounded bg-gray-100" />
                     <div className="mb-2 h-4 w-5/6 rounded bg-gray-100" />
@@ -220,163 +223,154 @@ export default function AccountEditPage() {
     }
 
     return (
-        <div>
+        <div className="mx-auto max-w-2xl space-y-4">
+            <PageBackLink href="/account">{t('cuenta_mi_volver')}</PageBackLink>
             <TitleH1>{t('perfil_editar')}</TitleH1>
 
-            {/* Tabs */}
-            <div className="mb-6 flex gap-2">
-                <Link href="/account">
-                    <button className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        <span>{t('cuenta_mi_volver')}</span>
-                    </button>
-                </Link>
+            <Tabs defaultValue="profile" className="space-y-3">
+                <TabsList aria-label={t('perfil_editar')} className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-green-950/10 bg-white">
+                    <TabsTrigger value="profile" className={tabClassName}>
+                        <UserRound size={17} className="shrink-0" aria-hidden="true" />
+                        {t('perfil')}
+                    </TabsTrigger>
+                    <TabsTrigger value="password" className={tabClassName}>
+                        <LockKeyhole size={17} className="shrink-0" aria-hidden="true" />
+                        {t('contrasena')}
+                    </TabsTrigger>
+                </TabsList>
 
-                <button
-                    type="button"
-                    onClick={() => setTab('profile')}
-                    className={`font-semibold px-3 py-2 rounded-lg transition ${
-                        tab === 'profile'
-                          ? 'bg-green-600 hover:bg-green-700 text-white shadow'
-                          : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm'
-                    }`}
-                >
-                    {t('perfil')}
-                </button>
-                
-                <button
-                    type="button"
-                    onClick={() => setTab('password')}
-                    className={`font-semibold px-3 py-2 rounded-lg transition ${
-                        tab === 'password'
-                          ? 'bg-green-600 hover:bg-green-700 text-white shadow'
-                          : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm'
-                    }`}
-                >
-                    {t('contrasena')}
-                </button>
-            </div>
-
-            {/* Panels */}
-            {tab === 'profile' ? (
-                <form onSubmit={onSubmitProfile} className="deporteen-surface space-y-4">
-                    {profileErr && (
-                        <div className="mb-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
-                            {profileErr}
-                        </div>
-                    )}
-                    {profileMsg && (
-                        <div className="mb-2 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-700">
-                            {profileMsg}
-                        </div>
-                    )}
-
-                    <Input
-                        type="text"
-                        {...register('name')}
-                        placeholder={t('nombre')}
-                        label={t('nombre')}
-                        maxLength={50}
-                        error={errors.name?.message}
-                        required
-                    />
-              
-                    <Input
-                        type="text"
-                        {...register('surname')}
-                        placeholder={t('apellidos')}
-                        label={t('apellidos')}
-                        maxLength={100}
-                        error={errors.surname?.message}
-                        required
-                    />
-          
-                    <Input
-                        type="email"
-                        {...register('email')}
-                        placeholder={t('email')}
-                        label={t('email')}
-                        maxLength={80}
-                        error={errors.email?.message}
-                        required
-                    />
-
-                    <Input
-                        type="tel"
-                        {...register('phone')}
-                        placeholder={t('telf') ?? 'Teléfono'}
-                        label={t('telf') ?? 'Teléfono'}
-                        maxLength={15}
-                        error={errors.phone?.message}
-                    />
-
-                    <Controller
-                        control={control}
-                        name="locale"
-                        render={({ field }) => (
-                            <Select
-                                {...field}
-                                label={t('idioma') ?? 'Idioma'}
-                                name="locale"
-                                options={localeOptions}
-                                value={watchLocale ?? ''}
-                                onChange={(e) => field.onChange(e.target.value)}
-                                error={errors.locale?.message}
-                                required={false}
-                                placeholder={t('idioma_selec') ?? 'Selecciona una opción'}
-                            />
+                <TabsContent value="profile" className="mt-0">
+                    <form onSubmit={onSubmitProfile} className="deporteen-surface min-w-0">
+                        {profileErr && (
+                            <div role="alert" className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+                                {profileErr}
+                            </div>
                         )}
-                    />
-                    <br/>
+                        {profileMsg && (
+                            <div role="status" className="mb-3 rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+                                {profileMsg}
+                            </div>
+                        )}
 
-                    <Submit
-                        loading={submittingProfile}
-                        text={t('guardar') ?? 'Guardar cambios'}
-                        loadingText={t('procesando') ?? 'Guardando…'}
-                    />
-                </form>
-            
-            ) : (
-                <form onSubmit={onSubmitPassword} className="space-y-4">
-                    {pwdErr && (
-                        <div className="mb-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">
-                            {pwdErr}
-                        </div>
-                    )}
-                    {pwdMsg && (
-                        <div className="mb-2 rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-700">
-                            {pwdMsg}
-                        </div>
-                    )}
+                        <Input
+                            type="text"
+                            {...register('name')}
+                            className={fieldClassName}
+                            autoComplete="given-name"
+                            placeholder={t('nombre')}
+                            label={t('nombre')}
+                            maxLength={50}
+                            error={errors.name?.message}
+                            required
+                        />
 
-                    <Input
-                        type="password"
-                        {...registerPwd('new_password')}
-                        placeholder={t('contrasena_nueva') ?? 'Nueva contraseña'}
-                        label={t('contrasena_nueva') ?? 'Nueva contraseña'}
-                        error={errorsPwd.new_password?.message}
-                        required
-                    />
+                        <Input
+                            type="text"
+                            {...register('surname')}
+                            className={fieldClassName}
+                            autoComplete="family-name"
+                            placeholder={t('apellidos')}
+                            label={t('apellidos')}
+                            maxLength={100}
+                            error={errors.surname?.message}
+                            required
+                        />
 
-                    <Input
-                        type="password"
-                        {...registerPwd('confirm_password')}
-                        placeholder={t('password_confirm') ?? 'Confirmar contraseña'}
-                        label={t('password_confirm') ?? 'Confirmar contraseña'}
-                        error={errorsPwd.confirm_password?.message}
-                        required
-                    />
-                    <br/>
+                        <Input
+                            type="email"
+                            {...register('email')}
+                            className={fieldClassName}
+                            autoComplete="email"
+                            placeholder={t('email')}
+                            label={t('email')}
+                            maxLength={80}
+                            error={errors.email?.message}
+                            required
+                        />
 
-                    <Submit
-                        loading={submittingPwd}
-                        text={t('actualizar') ?? 'Actualizar contraseña'}
-                        loadingText={t('procesando') ?? 'Actualizando…'}
-                    />
-                </form>
-            )}
+                        <Input
+                            type="tel"
+                            {...register('phone')}
+                            className={fieldClassName}
+                            autoComplete="tel"
+                            placeholder={t('telf') ?? 'Teléfono'}
+                            label={t('telf') ?? 'Teléfono'}
+                            maxLength={15}
+                            error={errors.phone?.message}
+                        />
+
+                        <Controller
+                            control={control}
+                            name="locale"
+                            render={({ field }) => (
+                                <Select
+                                    {...field}
+                                    label={t('idioma') ?? 'Idioma'}
+                                    name="locale"
+                                    className={fieldClassName}
+                                    options={localeOptions}
+                                    value={watchLocale ?? ''}
+                                    onChange={(e) => field.onChange(e.target.value)}
+                                    error={errors.locale?.message}
+                                    required={false}
+                                    placeholder={t('idioma_selec') ?? 'Selecciona una opción'}
+                                />
+                            )}
+                        />
+
+                        <Submit
+                            className={fieldClassName}
+                            loading={submittingProfile}
+                            text={t('guardar') ?? 'Guardar cambios'}
+                            loadingText={t('procesando') ?? 'Guardando…'}
+                        />
+                    </form>
+
+                </TabsContent>
+                <TabsContent value="password" className="mt-0">
+                    <form onSubmit={onSubmitPassword} className="deporteen-surface min-w-0">
+                        {pwdErr && (
+                            <div role="alert" className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+                                {pwdErr}
+                            </div>
+                        )}
+                        {pwdMsg && (
+                            <div role="status" className="mb-3 rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+                                {pwdMsg}
+                            </div>
+                        )}
+
+                        <Input
+                            type="password"
+                            {...registerPwd('new_password')}
+                            className={fieldClassName}
+                            autoComplete="new-password"
+                            placeholder={t('contrasena_nueva') ?? 'Nueva contraseña'}
+                            label={t('contrasena_nueva') ?? 'Nueva contraseña'}
+                            error={errorsPwd.new_password?.message}
+                            required
+                        />
+
+                        <Input
+                            type="password"
+                            {...registerPwd('confirm_password')}
+                            className={fieldClassName}
+                            autoComplete="new-password"
+                            placeholder={t('password_confirm') ?? 'Confirmar contraseña'}
+                            label={t('password_confirm') ?? 'Confirmar contraseña'}
+                            error={errorsPwd.confirm_password?.message}
+                            required
+                        />
+
+                        <Submit
+                            className={fieldClassName}
+                            loading={submittingPwd}
+                            text={t('actualizar') ?? 'Actualizar contraseña'}
+                            loadingText={t('procesando') ?? 'Actualizando…'}
+                        />
+                    </form>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

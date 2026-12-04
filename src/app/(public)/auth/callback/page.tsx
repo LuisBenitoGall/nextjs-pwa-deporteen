@@ -10,6 +10,7 @@ import { presentationFromAuthMessage } from '@/lib/auth/authErrorPresentation';
 
 //Components:
 import TitleH1 from '@/components/TitleH1';
+import { LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AuthCallbackPage() {
@@ -83,28 +84,26 @@ export default function AuthCallbackPage() {
     })();
     }, [router, search]);
 
+    const showError = mounted && err;
+
     return (
-        <div className="max-w-xl mx-auto">
-            <TitleH1>{t('conectando')}</TitleH1>
-
-            <p className="text-sm text-gray-600">{t('callback_text1')}.</p>
-
-            {/* Todo lo que depende del cliente se pinta solo tras montar */}
-            {mounted && noVerifier && (
-                <p className="mt-3 text-xs text-amber-700">
-                    {t('callback_text2')}
-                </p>
-            )}
-
-            {mounted && err && (
-                <>
-                    <AuthErrorNotice presentation={presentationFromAuthMessage(err)} className="mt-4" />
-                    <p className="mt-3 text-center text-sm text-gray-600">
-                        <Link href="/login" className="text-green-700 underline font-medium">
-                            {t('auth_error_cta_login') || 'Ir a iniciar sesión'}
-                        </Link>
-                    </p>
-                </>
+        <div className="mx-auto max-w-xl">
+            <TitleH1>{t(showError ? 'error_generico' : 'conectando')}</TitleH1>
+            {showError ? (
+                <section className="deporteen-surface">
+                    <AuthErrorNotice presentation={presentationFromAuthMessage(err)} />
+                    <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl bg-green-800 px-3 font-semibold text-white hover:bg-green-950">
+                        {t('auth_check_email_login')}
+                    </Link>
+                </section>
+            ) : (
+                <div role="status" className="deporteen-surface flex items-start gap-3">
+                    <LoaderCircle size={20} className="shrink-0 text-green-800 motion-safe:animate-spin" aria-hidden="true" />
+                    <div className="min-w-0 space-y-2 text-sm text-gray-700">
+                        <p>{t('callback_text1')}</p>
+                        {mounted && noVerifier && <p className="text-amber-800">{t('callback_text2')}</p>}
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -14,7 +14,8 @@ export const getSubscriptionState = cache(async (userId: string) => {
     .from('subscriptions')
     .select('current_period_end, status')
     .eq('user_id', userId)
-    .order('current_period_end', { ascending: false });
+    .order('current_period_end', { ascending: false })
+    .limit(1);
 
   const hasAny = !!subs?.length;
   const latest = subs?.[0] || null;

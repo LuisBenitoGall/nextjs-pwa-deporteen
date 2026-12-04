@@ -15,9 +15,10 @@ type CloudUsageSnapshot = {
 
 type Props = {
   enabled: boolean;
+  showUpgradeLink?: boolean;
 };
 
-export default function CloudUsageStatus({ enabled }: Props) {
+export default function CloudUsageStatus({ enabled, showUpgradeLink = true }: Props) {
   const t = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,28 +65,28 @@ export default function CloudUsageStatus({ enabled }: Props) {
   if (!enabled) return null;
 
   return (
-    <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+    <div className="rounded-xl border border-green-950/10 bg-green-50 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-indigo-900">{t('cloud_usage_title')}</p>
-        {loading && <span className="text-xs text-indigo-700">{t('cloud_usage_loading')}</span>}
+        <p className="text-sm font-semibold text-green-950">{t('cloud_usage_title')}</p>
+        {loading && <span className="text-xs text-green-800">{t('cloud_usage_loading')}</span>}
       </div>
 
       {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
 
       {usage && (
         <>
-          <p className="mt-2 text-xs text-indigo-800">
+          <p className="mt-2 text-xs text-green-900">
             {t('cloud_usage_used_of_total', {
               USED: formatBytes(usage.bytes_used),
               TOTAL: formatBytes(usage.bytes_quota),
               PERCENT: usage.percentage_used.toFixed(1),
             })}
           </p>
-          <p className="mt-1 text-xs text-indigo-800">
+          <p className="mt-1 text-xs text-green-900">
             {t('cloud_usage_remaining', { REMAINING: formatBytes(usage.bytes_remaining) })}
           </p>
 
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-green-100">
             <div
               className={[
                 'h-full transition-all',
@@ -112,9 +113,11 @@ export default function CloudUsageStatus({ enabled }: Props) {
                 {level === 'full100' && t('cloud_usage_full_100')}
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
-                <Link href="/subscription/storage" className="underline">
-                  {t('cloud_usage_cta_upgrade')}
-                </Link>
+                {showUpgradeLink && (
+                  <Link href="/subscription/storage" className="underline">
+                    {t('cloud_usage_cta_upgrade')}
+                  </Link>
+                )}
                 <Link href="/gallery" className="underline">
                   {t('cloud_usage_cta_manage_files')}
                 </Link>

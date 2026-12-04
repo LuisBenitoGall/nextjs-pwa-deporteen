@@ -1,9 +1,8 @@
 // app/billing/renew/page.tsx
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClientReadOnly, getServerUser } from '@/lib/supabase/server';
 import { tServer } from '@/i18n/server';
-import TitleH1 from '@/components/TitleH1';
+import BillingPageHeader from '@/components/subscription/BillingPageHeader';
 import {
   applyI18nToPlans,
   normalizeSubscriptionPlansFromDb,
@@ -15,10 +14,8 @@ import { RenewMultiCheckoutForm, RenewSinglePlanCard } from '@/components/subscr
 export const runtime = 'nodejs';
 
 export default async function RenewPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = await createSupabaseServerClientReadOnly();
+  const { user } = await getServerUser();
   if (!user) redirect('/login');
 
   const { t } = await tServer();
@@ -53,15 +50,12 @@ export default async function RenewPage() {
 
   if (!renewableSeats) {
     return (
-      <div className="max-w-3xl mx-auto">
-        <TitleH1>{t('renovar_suscripcion')}</TitleH1>
-        <p className="mt-4 text-gray-700">{t('no_hay_deportistas_renovables')}</p>
-        <p className="mt-1 text-sm text-gray-500">{t('renovar_ventana_aviso', { dias: WINDOW_DAYS.toString() })}</p>
-        <p className="mt-3">
-          <Link href="/account" className="underline">
-            {t('volver_a_cuenta')}
-          </Link>
-        </p>
+      <div className="mx-auto max-w-4xl space-y-4 pb-8">
+        <BillingPageHeader title={t('renovar_suscripcion')} backLabel={t('cuenta_mi_volver')} />
+        <section className="deporteen-surface space-y-2" role="status">
+          <p className="font-semibold text-green-950">{t('no_hay_deportistas_renovables')}</p>
+          <p className="text-sm text-gray-700">{t('renovar_ventana_aviso', { dias: WINDOW_DAYS.toString() })}</p>
+        </section>
       </div>
     );
   }
@@ -87,12 +81,9 @@ export default async function RenewPage() {
 
   if (plansErr || !plansData?.length) {
     return (
-      <div className="max-w-3xl mx-auto">
-        <TitleH1>{t('suscripcion_renovar')}</TitleH1>
-        <p className="mt-4 text-red-700">{t('no_planes_activos') ?? 'No hay planes disponibles en este momento.'}</p>
-        <Link href="/account" className="mt-3 inline-block underline">
-          {t('volver_a_cuenta')}
-        </Link>
+      <div className="mx-auto max-w-4xl space-y-4 pb-8">
+        <BillingPageHeader title={t('suscripcion_renovar')} backLabel={t('cuenta_mi_volver')} />
+        <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{t('no_planes_activos')}</p>
       </div>
     );
   }
@@ -104,64 +95,50 @@ export default async function RenewPage() {
   const singleSeat = renewableSeats === 1;
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <TitleH1>{t('suscripcion_renovar')}</TitleH1>
-
-      <div className="mb-6 flex gap-2">
-        <Link href="/account" className="underline">
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition"
-          >
-            {t('cuenta_mi_volver')}
-          </button>
-        </Link>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 pb-8">
+      <BillingPageHeader
+        title={t('suscripcion_renovar')}
+        backLabel={t('cuenta_mi_volver')}
+        description={singleSeat ? t('suscripcion_renovar_texto') : t('elige_deportistas_a_renovar')}
+      />
 
       {singleSeat ? (
-        <>
-          <p className="mt-4 text-gray-700">{t('suscripcion_renovar_texto')}</p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
-            {plans.map((p) => (
-              <RenewSinglePlanCard
-                key={p.id}
-                plan={{ id: p.id, name: p.name, days: p.days, amount_cents: p.amount_cents }}
-                labels={{
-                  continue: t('continuar'),
-                  sending: t('enviando') ?? t('continuar'),
-                  player: t('jugador'),
-                }}
-              />
-            ))}
-          </div>
-        </>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {plans.map((p) => (
+            <RenewSinglePlanCard
+              key={p.id}
+              plan={{ id: p.id, name: p.name, days: p.days, amount_cents: p.amount_cents }}
+              labels={{
+                continue: t('continuar'),
+                sending: t('enviando') ?? t('continuar'),
+                player: t('jugador'),
+              }}
+            />
+          ))}
+        </div>
       ) : (
-        <>
-          <p className="mt-4 text-gray-700">
-            {t('elige_deportistas_a_renovar')} ({renewableSeats})
-          </p>
-          <RenewMultiCheckoutForm
-            plans={plans.map((p) => ({
-              id: p.id,
-              name: p.name,
-              days: p.days,
-              amount_cents: p.amount_cents,
-            }))}
-            players={players}
-            maxSeats={renewableSeats}
-            labels={{
-              choosePlan: t('elige_plan_para_seleccion'),
-              continue: t('continuar'),
-              sending: t('enviando') ?? t('continuar'),
-              player: t('jugador'),
-              lifetime: t('acceso_vida'),
-              duration: t('duracion'),
-              days: t('dias'),
-              years: t('años'),
-              perYear: t('any'),
-            }}
-          />
-        </>
+        <RenewMultiCheckoutForm
+          plans={plans.map((p) => ({
+            id: p.id,
+            name: p.name,
+            days: p.days,
+            amount_cents: p.amount_cents,
+          }))}
+          players={players}
+          maxSeats={renewableSeats}
+          labels={{
+            choosePlan: t('elige_plan_para_seleccion'),
+            players: t('deportistas'),
+            continue: t('continuar'),
+            sending: t('enviando') ?? t('continuar'),
+            player: t('jugador'),
+            lifetime: t('acceso_vida'),
+            duration: t('duracion'),
+            days: t('dias'),
+            years: t('años'),
+            perYear: t('any'),
+          }}
+        />
       )}
     </div>
   );

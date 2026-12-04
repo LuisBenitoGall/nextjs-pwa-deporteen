@@ -263,7 +263,9 @@ export default function MatchGalleryPage() {
             {/* Ocultar footer en esta pantalla */}
             <style jsx global>{`footer{display:none !important}`}</style>
 
-            <TitleH1>{t('galeria') || 'Galería del partido'}</TitleH1>
+            <header className="mb-4 rounded-3xl bg-green-950 p-5 text-white sm:p-6">
+                <TitleH1 className="m-0 text-2xl text-white">{t('galeria')}</TitleH1>
+            </header>
 
             {deleteFeedback && (
               <InlineFlashBanner
@@ -276,20 +278,20 @@ export default function MatchGalleryPage() {
             <div className="flex flex-wrap items-center gap-2 mb-6">
                 <Link
                 href={backToMatchUrl}
-                className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-950/15 bg-white px-3 font-semibold text-green-950 transition hover:bg-green-50"
                 >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span>{t('partido_volver') || 'Volver al partido'}</span>
                 </Link>
 
                 <Link
                 href={backToListUrl}
-                className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-950/15 bg-white px-3 font-semibold text-green-950 transition hover:bg-green-50"
                 >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span>{t('competicion_volver') || 'Partidos de la competición'}</span>
                 </Link>
@@ -309,8 +311,8 @@ export default function MatchGalleryPage() {
                 </button>
             </div>
 
-            <div className="bg-gray-200 rounded-xl p-3 mb-4">
-                <p className="font-xs">{t('galeria_aviso')}</p>
+            <div className="mb-4 rounded-2xl border border-green-950/10 bg-green-50 p-3 text-green-950">
+                <p className="text-sm">{t('galeria_aviso')}</p>
             </div>
 
             <div className="mb-4">

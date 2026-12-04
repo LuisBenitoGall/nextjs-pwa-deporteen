@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
-import { getSportIconPath } from '@/lib/sports';
+import SportLabel from '@/components/SportLabel';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/i18n/I18nProvider';
@@ -20,10 +19,14 @@ export type NewMatchCompetition = {
   season_id: string | null;
   team_id: string | null;
   sports?: { slug: string; name: string } | null;
+  teams?: { name: string } | null;
+  clubs?: { name: string } | null;
+  seasons?: { year_start: number; year_end: number } | null;
 };
 
 type Props = {
   playerId: string;
+  playerName: string;
   competitions: NewMatchCompetition[];
   initialCompetitionId: string;
   initialSportId: string;
@@ -45,6 +48,7 @@ const API_ERROR_FALLBACK: Record<string, string> = {
 
 export default function NewMatchMetaForm({
   playerId,
+  playerName,
   competitions,
   initialCompetitionId,
   initialSportId,
@@ -75,8 +79,14 @@ export default function NewMatchMetaForm({
   const panelUrl = `/players/${playerId}`;
   const needsCompetitionPick = competitions.length > 1 && !competitionId;
   const missingTeam = Boolean(competitionId && !teamId);
-  const selectedSport = competitions.find(competition => competition.id === competitionId)?.sports;
-  const sportIcon = getSportIconPath(selectedSport?.slug);
+  const selectedCompetition = competitions.find(competition => competition.id === competitionId);
+  const selectedSport = selectedCompetition?.sports;
+  const season = selectedCompetition?.seasons;
+  const context = [
+    selectedCompetition?.clubs?.name,
+    selectedCompetition?.teams?.name,
+    season && `${season.year_start} – ${season.year_end}`,
+  ].filter(Boolean).join(' · ');
 
   function resolveApiError(code: string, serverMessage?: string) {
     const i18nKey = `match_create_${code}`;
@@ -177,138 +187,142 @@ export default function NewMatchMetaForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border border-green-950/10 bg-white p-4 shadow-sm sm:p-6">
-      {sportIcon && (
-        <div className="flex items-center gap-3 rounded-2xl bg-green-50 p-3 font-semibold text-green-950">
-          <Image src={sportIcon} width={40} height={40} className="size-10 object-contain" alt="" />
-          {selectedSport?.name}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <section className="flex items-center justify-between gap-4 rounded-3xl bg-green-950 p-5 text-white sm:p-6" aria-live="polite">
+        <div className="min-w-0 space-y-1">
+          <h2 className="break-words text-2xl font-extrabold">{playerName}</h2>
+          {context && <p className="break-words text-sm text-green-100">{context}</p>}
         </div>
-      )}
-      <div className="grid grid-cols-1">
-        {competitions.length === 1 ? (
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('competicion') || 'Competición'}</label>
-            <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-gray-900">
-              {competitions[0].name}
+        <SportLabel sport={selectedSport} />
+      </section>
+
+      <div className="deporteen-surface space-y-5">
+        <div className="grid grid-cols-1">
+          {competitions.length === 1 ? (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('competicion') || 'Competición'}</label>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-gray-900">
+                {competitions[0].name}
+              </div>
+              <input type="hidden" name="competition_id" value={competitionId} />
             </div>
-            <input type="hidden" name="competition_id" value={competitionId} />
+          ) : (
+            <Select
+              name="competition_id"
+              label={t('competicion') || 'Competición'}
+              value={competitionId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCompetitionId(val);
+                const comp = competitions.find((c) => c.id === val);
+                if (comp) {
+                  setSportId(comp.sport_id);
+                  setSeasonId(comp.season_id || '');
+                  setTeamId(comp.team_id || '');
+                }
+              }}
+              options={competitions.map((c) => ({ value: c.id, label: c.name }))}
+              placeholder={t('competicion_selec') || 'Selecciona…'}
+            />
+          )}
+        </div>
+
+        {missingTeam && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p>
+              {tr(
+                'equipo_asignado_requerido',
+                'Esta competición no tiene equipo asignado. Edítala y añade club y equipo antes de crear partidos.'
+              )}
+            </p>
+            <Link
+              href={`/players/${playerId}/competitions/${competitionId}/edit`}
+              className="mt-2 inline-block font-semibold text-green-700 underline"
+            >
+              {tr('competicion_editar', 'Editar competición')}
+            </Link>
           </div>
-        ) : (
-          <Select
-            name="competition_id"
-            label={t('competicion') || 'Competición'}
-            value={competitionId}
-            onChange={(e) => {
-              const val = e.target.value;
-              setCompetitionId(val);
-              const comp = competitions.find((c) => c.id === val);
-              if (comp) {
-                setSportId(comp.sport_id);
-                setSeasonId(comp.season_id || '');
-                setTeamId(comp.team_id || '');
-              }
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            label={t('fecha') || 'Fecha'}
+            id="date_at"
+            name="date_at"
+            type="datetime-local"
+            value={dateAt}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              setDateAt(e.target.value);
+              if (dateFieldError) setDateFieldError(null);
             }}
-            options={competitions.map((c) => ({ value: c.id, label: c.name }))}
-            placeholder={t('competicion_selec') || 'Selecciona…'}
+            onInput={(e: React.FormEvent<HTMLInputElement>) => {
+              setDateAt(e.currentTarget.value);
+              if (dateFieldError) setDateFieldError(null);
+            }}
+            onClick={(e: React.MouseEvent<HTMLInputElement>) => e.currentTarget?.showPicker?.()}
+            error={dateFieldError || undefined}
           />
+          <Input
+            label={t('lugar') || 'Lugar'}
+            id="place"
+            name="place"
+            value={place}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlace(e.target.value)}
+          />
+        </div>
+
+        <div className="grid grid-cols-1">
+          <Input
+            label={t('equipo_rival') || 'Nombre equipo rival'}
+            id="opponent_name"
+            name="opponent_name"
+            value={opponentName}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOpponentName(e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 sm:gap-8">
+          <Radio
+            name="venue"
+            value="home"
+            checked={isHome}
+            onChange={() => setIsHome(true)}
+            label={t('juego_local') || 'soy local'}
+          />
+          <Radio
+            name="venue"
+            value="away"
+            checked={!isHome}
+            onChange={() => setIsHome(false)}
+            label={t('juego_visitante') || 'soy visitante'}
+          />
+        </div>
+
+        {error && <div className="rounded border p-3 bg-red-50 text-red-700">{error}</div>}
+
+        {needsCompetitionPick && (
+          <p className="text-sm text-gray-600">
+            {tr('competicion_selecciona_hint', 'Elige una competición para poder continuar.')}
+          </p>
         )}
       </div>
 
-      {missingTeam && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <p>
-            {tr(
-              'equipo_asignado_requerido',
-              'Esta competición no tiene equipo asignado. Edítala y añade club y equipo antes de crear partidos.'
-            )}
-          </p>
-          <Link
-            href={`/players/${playerId}/competitions/${competitionId}/edit`}
-            className="mt-2 inline-block font-semibold text-green-700 underline"
-          >
-            {tr('competicion_editar', 'Editar competición')}
-          </Link>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          label={t('fecha') || 'Fecha'}
-          id="date_at"
-          name="date_at"
-          type="datetime-local"
-          value={dateAt}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-            setDateAt(e.target.value);
-            if (dateFieldError) setDateFieldError(null);
-          }}
-          onInput={(e: React.FormEvent<HTMLInputElement>) => {
-            setDateAt(e.currentTarget.value);
-            if (dateFieldError) setDateFieldError(null);
-          }}
-          onClick={(e: React.MouseEvent<HTMLInputElement>) => e.currentTarget?.showPicker?.()}
-          error={dateFieldError || undefined}
-        />
-        <Input
-          label={t('lugar') || 'Lugar'}
-          id="place"
-          name="place"
-          value={place}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlace(e.target.value)}
-        />
-      </div>
-
-      <div className="grid grid-cols-1">
-        <Input
-          label={t('equipo_rival') || 'Nombre equipo rival'}
-          id="opponent_name"
-          name="opponent_name"
-          value={opponentName}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOpponentName(e.target.value)}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-4 sm:gap-8">
-        <Radio
-          name="venue"
-          value="home"
-          checked={isHome}
-          onChange={() => setIsHome(true)}
-          label={t('juego_local') || 'soy local'}
-        />
-        <Radio
-          name="venue"
-          value="away"
-          checked={!isHome}
-          onChange={() => setIsHome(false)}
-          label={t('juego_visitante') || 'soy visitante'}
-        />
-      </div>
-
-      {error && <div className="rounded border p-3 bg-red-50 text-red-700">{error}</div>}
-
-      {needsCompetitionPick && (
-        <p className="text-sm text-gray-600">
-          {tr('competicion_selecciona_hint', 'Elige una competición para poder continuar.')}
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 pt-2">
-        <button
-          type="button"
-          onClick={() => router.push(panelUrl)}
-          disabled={saving}
-          className="w-full rounded-lg border border-gray-300 px-4 py-3 font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
-        >
-          {t('cancelar') || 'Cancelar'}
-        </button>
+      <div className="flex flex-col gap-2">
         <Submit
           text={t('continuar') || 'Continuar'}
           loadingText={t('guardando') || 'Guardando…'}
           loading={saving}
           disabled={saving}
-          className="w-full"
+          className="min-h-12"
         />
+        <button
+          type="button"
+          onClick={() => router.push(panelUrl)}
+          disabled={saving}
+          className="min-h-11 w-full rounded-xl px-4 font-semibold text-green-950 hover:bg-green-50 disabled:opacity-60"
+        >
+          {t('cancelar') || 'Cancelar'}
+        </button>
       </div>
     </form>
   );

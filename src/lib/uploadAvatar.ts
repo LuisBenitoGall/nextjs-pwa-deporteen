@@ -1,12 +1,15 @@
 // src/lib/uploadAvatar.ts
 // Compresión + subida a Supabase Storage. Solo para client components.
 import { supabase } from '@/lib/supabase/client';
-const MAX_BYTES = 100 * 1024; // 100 KB
+import { MAX_AVATAR_SOURCE_BYTES, MAX_AVATAR_UPLOAD_BYTES } from '@/lib/avatarLimits';
 
 /** Valida que el archivo sea una imagen. Lanza Error si no. */
 export function validateImageFile(file: File): void {
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/') || file.size === 0) {
         throw new Error('avatar_formato_invalido');
+    }
+    if (file.size > MAX_AVATAR_SOURCE_BYTES) {
+        throw new Error('avatar_max_size');
     }
 }
 
@@ -15,7 +18,7 @@ export function validateImageFile(file: File): void {
  * Usa JPEG como formato de salida para máxima compresión.
  * Si ya cumple el límite, devuelve el archivo original sin modificar.
  */
-export function compressImage(file: File, maxBytes = MAX_BYTES): Promise<File> {
+export function compressImage(file: File, maxBytes = MAX_AVATAR_UPLOAD_BYTES): Promise<File> {
     if (file.size <= maxBytes) return Promise.resolve(file);
 
     return new Promise((resolve, reject) => {
@@ -72,6 +75,9 @@ export async function uploadAvatar(
     validateImageFile(file);
 
     const compressed = await compressImage(file);
+    if (compressed.size > MAX_AVATAR_UPLOAD_BYTES) {
+        throw new Error('No se pudo comprimir el avatar a 100 KB.');
+    }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('No autenticado.');

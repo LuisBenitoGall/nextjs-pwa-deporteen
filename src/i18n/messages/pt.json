@@ -496,6 +496,8 @@
   "partido_nuevo_selecciona_deportista": "Selecione o atleta para o qual deseja registrar uma partida.",
   "partido_ver": "Ver partida",
   "partido_volver": "Voltar ao jogo",
+  "partido_resumen_volver": "Voltar ao resumo do jogo",
+  "partido_editar_datos": "Editar dados do jogo",
   "partidos": "Partidas",
   "partidos_balance": "Saldo da partida",
   "partidos_competicion": "Jogos de competição",

@@ -7,7 +7,7 @@ import { useT } from '@/i18n/I18nProvider';
 import Input from '@/components/Input';
 import Submit from '@/components/Submit';
 import TitleH1 from '@/components/TitleH1';
-import Link from 'next/link';
+import PageBackLink from '@/components/PageBackLink';
 
 function EditPlayerFormInner() {
   const t = useT();
@@ -75,24 +75,25 @@ function EditPlayerFormInner() {
 
   if (!playerId) {
     return (
-      <div className="max-w-xl mx-auto">
+      <div className="mx-auto max-w-xl">
+        <PageBackLink href="/dashboard">{t('mi_panel_volver')}</PageBackLink>
         <TitleH1>{t('editar')}</TitleH1>
-        <p className="text-sm text-gray-600 mt-4">
+        <p className="deporteen-surface text-sm text-gray-700">
           {t('deportista_selecciona_panel') || 'Abre el deportista desde el panel y usa «Editar nombre», o añade ?id= al enlace.'}
         </p>
-        <Link href="/dashboard" className="mt-4 inline-block text-green-700 underline">
-          {t('mi_panel') || 'Mi panel'}
-        </Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-xl mx-auto">
+    <div className="mx-auto max-w-xl">
+      <PageBackLink href={`/players/${playerId}`}>{t('avatar_volver_deportista')}</PageBackLink>
       <TitleH1>{t('editar')}</TitleH1>
-      {err && <div className="rounded border p-3 bg-red-50 text-red-700 mb-4">{err}</div>}
-      <form onSubmit={onSubmit} className="space-y-4">
+      {err && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{err}</p>}
+      <form onSubmit={onSubmit} className="deporteen-surface">
         <Input
+          id="edit-player-name"
+          name="full_name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           label={t('deportista_nombre')}

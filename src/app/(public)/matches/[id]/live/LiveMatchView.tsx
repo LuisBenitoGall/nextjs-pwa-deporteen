@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LiveMatchInitialPayload } from '@/lib/matches/loadLiveMatchInitialData';
-import { getSportIconPath } from '@/lib/sports';
+import SportLabel from '@/components/SportLabel';
 import { useWakeLock } from '@/lib/useWakeLock';
 import { uploadMatchMedia } from '@/lib/uploadMatchMedia';
 import { isIosDevice } from '@/lib/isIosDevice';
@@ -23,8 +23,8 @@ import {
 import { idbPut } from '@/lib/mediaLocal';
 import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 import { useT } from '@/i18n/I18nProvider';
-import Image from 'next/image';
 import Link from 'next/link';
+import EditMatchDetailsDialog from './EditMatchDetailsDialog';
 
 //Components
 import BlockingLoader from '@/components/BlockingLoader';
@@ -49,9 +49,10 @@ type Team = NonNullable<LiveMatchInitialPayload['myTeam']>;
 type LiveMatchViewProps = {
   matchId: string;
   initial: LiveMatchInitialPayload;
+  openDetails: boolean;
 };
 
-export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) {
+export default function LiveMatchView({ matchId, initial, openDetails }: LiveMatchViewProps) {
     const t = useT();
     const {
         provider,
@@ -71,7 +72,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
 
-    const [match] = useState<MatchRow>(initial.match);
+    const [match, setMatch] = useState<MatchRow>(initial.match);
     const [competition] = useState<Competition | null>(initial.competition);
     const [sport] = useState<Sport | null>(initial.sport);
     const [myTeam] = useState<Team | null>(initial.myTeam);
@@ -653,26 +654,15 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                 }
                 `}</style>
 
-                <div className="relative">
-                    <TitleH1>
-                        <span className="block md:inline">{leftLabel}</span>
-                        <span className="block md:inline md:px-2 text-base md:text-inherit text-gray-700">vs</span>
-                        <span className="block md:inline">{rightLabel}</span>
-                    </TitleH1>
-
-                    {/* Icono a la derecha, con margen máximo 15px */}
-                    {sport?.name && getSportIconPath(sport.name) && (
-                        <Image
-                        src={getSportIconPath(sport.name)!}
-                        alt={sport.name || 'deporte'}
-                        width={60}
-                        height={60}
-                        className="absolute top-1/2 -translate-y-1/2 right-0 select-none"
-                        style={{ objectFit: 'contain' }}
-                        priority
-                        />
-                    )}
-                </div>
+                <header className="mb-4 flex min-w-0 items-center justify-between gap-3 rounded-3xl bg-green-950 p-5 text-white sm:p-6">
+                    <div className="min-w-0">
+                        <p className="text-sm text-green-100">{competition?.name}{seasonLabel && ' · ' + seasonLabel}</p>
+                        <TitleH1 className="m-0 break-words text-2xl text-white">
+                            {leftLabel} <span aria-hidden="true">–</span> {rightLabel}
+                        </TitleH1>
+                    </div>
+                    <SportLabel sport={sport} />
+                </header>
 
                 {saveNotice && !saveError && (
                     <p className="mb-3 rounded-xl bg-green-100 p-3 text-sm text-green-950" role="status">{t('guardado_ok')}</p>
@@ -692,24 +682,31 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                 )}
 
                 <div className="mb-4 flex flex-wrap items-center gap-2">
-                    <a href={backToListUrl} className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition">
+                    <a href={backToListUrl} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-800 px-3 font-semibold text-white transition hover:bg-green-950">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                         <span>{t(match.competition_id ? 'competicion_volver' : 'mi_panel_volver')}</span>
                     </a>
-                    <Link
-                        href={`/matches/${matchId}/edit`}
-                        className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-2 rounded-lg shadow transition"
+                    <a
+                        href={`/matches/${matchId}`}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-800/30 bg-white px-3 font-semibold text-green-950 transition hover:bg-green-50"
                     >
-                        {t('editar') || 'Editar'}
-                    </Link>
+                        <span aria-hidden="true">‹</span>
+                        {t('partido_resumen_volver')}
+                    </a>
+                    <EditMatchDetailsDialog
+                        matchId={matchId}
+                        details={match}
+                        initialOpen={openDetails}
+                        onSaved={details => setMatch(current => ({ ...current, ...details }))}
+                    />
                     <button
                         type="button"
                         onClick={() => setDeleteOpen(true)}
                         aria-label={t('eliminar') || 'Eliminar'}
                         title={t('eliminar') || 'Eliminar'}
-                        className="ml-auto inline-flex items-center justify-center rounded-lg bg-red-100 p-2 text-red-700 hover:bg-red-200"
+                        className="ml-auto inline-flex size-11 items-center justify-center rounded-xl bg-rose-100 text-rose-800 hover:bg-rose-200"
                     >
                         {/* Trash icon */}
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -723,7 +720,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                 </div>
 
                 {/* Cabecera */}
-                <div className="text-sm text-gray-700 mb-4 grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1">
+                <div className="deporteen-surface mb-4 grid grid-cols-2 gap-x-3 gap-y-2 break-words text-sm text-gray-700 md:grid-cols-3">
                     <div>{t('temporada')}: <b>{seasonLabel}</b></div>
                     <div>{t('competicion')}: <b>{sport?.name} - {competition?.name}</b></div>
                     <div>{t('fecha')}: <b>{new Date(match.date_at).toLocaleString()}</b></div>
@@ -735,16 +732,16 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                 </div>
 
                 {/* Marcador */}
-                <div className="grid grid-cols-2 gap-6 items-center my-6">
+                <div className="deporteen-surface my-4 grid grid-cols-2 items-start gap-2 sm:gap-6">
                     {/* Izquierda */}
                     <div className="text-center">
-                        <div className="text-sm mb-2 text-green-700 font-bold text-center" style={{ fontSize: '1.1rem' }}>
-                            <span className="bg-green-700 text-white rounded-md px-3 py-1">{leftLabel}</span>
+                        <div className="mb-2 break-words text-center text-sm font-bold text-green-950">
+                            <span className="inline-block rounded-xl bg-green-100 px-2 py-1 text-green-950">{leftLabel}</span>
                         </div>
-                        <div className="flex items-center justify-center gap-4">
+                        <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-3">
                             <div className="flex flex-col gap-2">
-                                <button type="button" aria-label="+1" className="rounded-md px-3 py-2 border" onClick={incLeft}>+</button>
-                                <button type="button" aria-label="-1" className="rounded-md px-3 py-2 border" onClick={decLeft}>-</button>
+                                <button type="button" aria-label="+1" className="size-10 rounded-xl border border-green-950/15 bg-green-50 font-bold text-green-950 hover:bg-green-100 sm:size-11" onClick={incLeft}>+</button>
+                                <button type="button" aria-label="-1" className="size-10 rounded-xl border border-green-950/15 bg-green-50 font-bold text-green-950 hover:bg-green-100 sm:size-11" onClick={decLeft}>-</button>
                             </div>
                             <input
                                 type="text"
@@ -752,7 +749,7 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
                                 pattern="[0-9]*"
                                 value={leftScoreDraft ?? String(leftScore)}
                                 onChange={(e) => handleScoreInput('left', e.target.value)}
-                                className="border rounded-md w-24 sm:w-28 md:w-32 lg:w-40 aspect-square text-5xl md:text-6xl font-bold text-center bg-white"
+                                className="aspect-square w-20 min-w-0 rounded-xl border border-green-950/15 bg-white text-center text-3xl font-extrabold tabular-nums text-green-950 sm:w-28 sm:text-5xl"
 
                                 aria-label={leftLabel}
                             />
@@ -761,34 +758,34 @@ export default function LiveMatchView({ matchId, initial }: LiveMatchViewProps) 
 
                     {/* Derecha */}
                     <div className="text-center">
-                        <div className="text-sm mb-2 text-green-700 font-bold text-center" style={{ fontSize: '1.1rem' }}>
-                            <span className="bg-green-700 text-white rounded-md px-3 py-1">{rightLabel}</span>
+                        <div className="mb-2 break-words text-center text-sm font-bold text-green-950">
+                            <span className="inline-block rounded-xl bg-green-100 px-2 py-1 text-green-950">{rightLabel}</span>
                         </div>
-                        <div className="flex items-center justify-center gap-4">
+                        <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-3">
                             <input
                                 type="text"
                                 inputMode="numeric"
                                 pattern="[0-9]*"
                                 value={rightScoreDraft ?? String(rightScore)}
                                 onChange={(e) => handleScoreInput('right', e.target.value)}
-                                className="border rounded-md w-24 sm:w-28 md:w-32 lg:w-40 aspect-square text-5xl md:text-6xl font-bold text-center bg-white"
+                                className="aspect-square w-20 min-w-0 rounded-xl border border-green-950/15 bg-white text-center text-3xl font-extrabold tabular-nums text-green-950 sm:w-28 sm:text-5xl"
 
                                 aria-label={rightLabel}
                             />
                             <div className="flex flex-col gap-2">
-                                <button type="button" aria-label="+1" className="rounded-md px-3 py-2 border" onClick={incRight}>+</button>
-                                <button type="button" aria-label="-1" className="rounded-md px-3 py-2 border" onClick={decRight}>-</button>
+                                <button type="button" aria-label="+1" className="size-10 rounded-xl border border-green-950/15 bg-green-50 font-bold text-green-950 hover:bg-green-100 sm:size-11" onClick={incRight}>+</button>
+                                <button type="button" aria-label="-1" className="size-10 rounded-xl border border-green-950/15 bg-green-50 font-bold text-green-950 hover:bg-green-100 sm:size-11" onClick={decRight}>-</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <p className="text-center text-gray-500 font-bold underline">{t('recuerda_guardar_cambios')}</p>
+                <p className="text-center text-sm text-gray-600">{t('recuerda_guardar_cambios')}</p>
 
                 {/* Stats */}
                 {statDefs.length > 0 && (
-                <div className="mt-8">
-                    <h3 className="text-lg font-semibold mb-3">{t('estadisticas_individuales') || 'Estadísticas individuales'}</h3>
+                <div className="deporteen-surface mt-4">
+                    <h3 className="mb-3 text-lg font-bold text-green-950">{t('estadisticas_individuales') || 'Estadísticas individuales'}</h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-0">
                     {statDefs.map((f) =>
                         f.type === 'boolean' ? (

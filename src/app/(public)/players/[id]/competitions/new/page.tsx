@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { tServer } from '@/i18n/server';
 import TitleH1 from '@/components/TitleH1';
+import PageBackLink from '@/components/PageBackLink';
 import CompetitionNewForm from './CompetitionNewForm';
 import { assertCanCreateCompetition } from '@/lib/competitions/limits';
 import { ensureCurrentSeasonId } from '@/lib/seasons.server';
@@ -81,24 +82,13 @@ export default async function NewCompetitionPage({
   }
 
     return (
-        <div className="max-w-2xl mx-auto">
-            <TitleH1>
-                {t('competicion_nueva') || 'Nueva competición'} <i>{player.full_name}</i>
-            </TitleH1>
-
-            <div className="mb-4">
-                <Link
-                    href={`/players/${player.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm text-white font-semibold hover:bg-green-700"
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M15 18L9 12L15 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    {t('perfil_ver') || 'Ver perfil'}
-                </Link>
-            </div>
-
-            <section className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+        <div className="mx-auto max-w-2xl space-y-4">
+            <PageBackLink href={`/players/${player.id}`}>{t('perfil_ver')}</PageBackLink>
+            <header className="space-y-1 rounded-3xl bg-green-950 p-5 text-white sm:p-6">
+                <p className="break-words text-sm font-semibold text-green-100">{player.full_name}</p>
+                <h1 className="break-words text-2xl font-extrabold">{t('competicion_nueva')}</h1>
+            </header>
+            <section className="deporteen-surface">
                 <CompetitionNewForm playerId={player.id} seasonIdFromQuery={seasonIdFromQuery} />
             </section>
         </div>

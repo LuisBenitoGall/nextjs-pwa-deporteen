@@ -329,6 +329,8 @@
   "partido_nuevo_selecciona_deportista": "Selecciona l'esportista per al qual vols registrar un partit.",
   "partido_ver": "Veure partit",
   "partido_volver": "Tornar al partit",
+  "partido_resumen_volver": "Tornar al resum del partit",
+  "partido_editar_datos": "Editar les dades del partit",
   "partidos": "Partits",
   "partidos_balance": "Festes de swing",
   "partidos_competicion": "Partits competició",

@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { tServer } from '@/i18n/server';
-import TitleH1 from '@/components/TitleH1';
+import PageBackLink from '@/components/PageBackLink';
+import SportLabel from '@/components/SportLabel';
 import CompetitionEditForm from './CompetitionEditForm';
 
 type PageParams = { id: string; competitionId: string };
@@ -23,7 +23,7 @@ export default async function EditCompetitionPage({
 
   const { data: competition } = await supabase
     .from('competitions')
-    .select('id, name, sport_id, season_id, club_id, team_id, player_id')
+    .select('id, name, sport_id, season_id, club_id, team_id, player_id, sports(name, slug)')
     .eq('id', competitionId)
     .eq('player_id', playerId)
     .maybeSingle();
@@ -49,16 +49,16 @@ export default async function EditCompetitionPage({
   ]);
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <TitleH1>
-        {t('competicion_editar') || 'Editar competición'} — {player.full_name}
-      </TitleH1>
-      <div className="mb-4">
-        <Link href={`/players/${playerId}`} className="text-sm text-green-700 underline">
-          {t('perfil_ver') || 'Ver perfil'}
-        </Link>
-      </div>
-      <section className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+    <div className="mx-auto max-w-2xl space-y-4">
+      <PageBackLink href={`/players/${playerId}`}>{t('perfil_ver')}</PageBackLink>
+      <header className="flex items-center justify-between gap-3 rounded-3xl bg-green-950 p-5 text-white sm:p-6">
+        <div className="min-w-0 space-y-1">
+          <p className="break-words text-sm font-semibold text-green-100">{player.full_name}</p>
+          <h1 className="break-words text-2xl font-extrabold">{t('competicion_editar')}</h1>
+        </div>
+        <SportLabel sport={competition.sports} />
+      </header>
+      <section className="deporteen-surface">
         <CompetitionEditForm
           playerId={playerId}
           competitionId={competitionId}

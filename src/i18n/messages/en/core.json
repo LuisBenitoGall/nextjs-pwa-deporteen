@@ -329,6 +329,8 @@
   "partido_nuevo_selecciona_deportista": "Select the athlete you want to register a match for.",
   "partido_ver": "View match",
   "partido_volver": "Return to the game",
+  "partido_resumen_volver": "Back to match summary",
+  "partido_editar_datos": "Edit match details",
   "partidos": "Matches",
   "partidos_balance": "Swing parties",
   "partidos_competicion": "Competition matches",

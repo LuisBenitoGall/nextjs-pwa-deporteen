@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useT } from '@/i18n/I18nProvider';
 import { supabase } from '@/lib/supabase/client';
 import { SPORTS } from '@/lib/sports';
+import SportLabel from '@/components/SportLabel';
 
 import type { Session } from '@supabase/supabase-js';
 
@@ -168,17 +169,8 @@ export default function HeroSection() {
                 <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
                     {sports.map((sport) => (
                         <div key={sport.slug} aria-label={sport.name} className="group">
-                            <div className="flex h-full flex-col items-center gap-2 rounded-2xl border border-green-100 bg-green-50 p-3 sm:p-4">
-                                <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-50 ring-1 ring-green-100">
-                                    <Image
-                                        src={sport.icon}
-                                        alt={sport.name}
-                                        width={80}
-                                        height={80}
-                                        className="size-16 object-contain"
-                                    />
-                                </div>
-                                <span className="text-sm font-semibold text-gray-800 text-center">{sport.name}</span>
+                            <div className="flex h-full items-center justify-center rounded-2xl border border-green-100 bg-green-50 p-3 text-gray-800 sm:p-4">
+                                <SportLabel sport={sport} size={64} />
                             </div>
                         </div>
                     ))}

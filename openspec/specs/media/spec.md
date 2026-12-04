@@ -42,9 +42,9 @@ El sistema MUST rechazar subidas a almacenamiento remoto **facturable** si el us
 
 Mensajes usuario (servidor): ver `userMessageForRemoteAccess` en `remote-access.ts`.
 
-**También aplica a:** elegir proveedor `r2` o `supabase` en `POST /api/storage/provider` (403 `NO_ACTIVE_STORAGE_SUBSCRIPTION`). Avatares remotos: `POST /api/player-avatar/upload`.
+**También aplica a:** elegir proveedor `r2` o `supabase` en `POST /api/storage/provider` (403 `NO_ACTIVE_STORAGE_SUBSCRIPTION`).
 
-**No aplica a:** Google Drive (`drive`), almacenamiento `local`, ni medios que no pasen por las rutas API facturables.
+**No aplica a:** Google Drive (`drive`), almacenamiento `local`, avatares de deportistas (`POST /api/player-avatar/upload`) ni medios que no pasen por las rutas API facturables.
 
 `NEXT_PUBLIC_CLOUD_MEDIA=1` **no** omite la suscripción en el flujo actual (`uploadMatchMedia.ts`: flag legacy solo influye en proveedor por defecto, no en validación API).
 

@@ -107,7 +107,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
           loadedLocaleRef.current === locale &&
           chunks.every((c) => prevChunks.includes(c));
         if (chunksAlreadyCovered) {
-          loadedChunksRef.current = chunkKey;
           return;
         }
         const { dict: loaded } = await getDictionary(locale, { chunks });

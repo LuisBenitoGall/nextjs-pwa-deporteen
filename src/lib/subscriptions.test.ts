@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getSubscriptionState } from './subscriptions';
 
-// Mock de createSupabaseServerClient
+// Mock de createSupabaseServerClientReadOnly
 vi.mock('@/lib/supabase/server', () => ({
-  createSupabaseServerClient: vi.fn(),
+  createSupabaseServerClientReadOnly: vi.fn(),
 }));
 
 describe('subscriptions', () => {
@@ -16,8 +16,8 @@ describe('subscriptions', () => {
       from: mockFrom,
     };
 
-    const { createSupabaseServerClient } = await import('@/lib/supabase/server');
-    vi.mocked(createSupabaseServerClient).mockResolvedValue(mockSupabase as any);
+    const { createSupabaseServerClientReadOnly } = await import('@/lib/supabase/server');
+    vi.mocked(createSupabaseServerClientReadOnly).mockResolvedValue(mockSupabase as any);
   });
 
   describe('getSubscriptionState', () => {
@@ -27,7 +27,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: futureDate.toISOString(),
@@ -40,7 +40,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -51,6 +52,7 @@ describe('subscriptions', () => {
       });
       expect(mockFrom).toHaveBeenCalledWith('subscriptions');
       expect(mockEq).toHaveBeenCalledWith('user_id', 'user-123');
+      expect(mockLimit).toHaveBeenCalledWith(1);
     });
 
     it('should return inactive subscription when current_period_end is in past', async () => {
@@ -59,7 +61,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: pastDate.toISOString(),
@@ -72,7 +74,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -89,7 +92,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: futureDate.toISOString(),
@@ -102,7 +105,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -119,7 +123,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: futureDate.toISOString(),
@@ -132,7 +136,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -149,7 +154,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: futureDate.toISOString(),
@@ -162,7 +167,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -176,7 +182,7 @@ describe('subscriptions', () => {
     it('should return no subscription when user has no subscriptions', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [],
         error: null,
       });
@@ -184,7 +190,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -198,7 +205,7 @@ describe('subscriptions', () => {
     it('should return no subscription when subscriptions is null', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: null,
         error: null,
       });
@@ -206,7 +213,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -226,7 +234,7 @@ describe('subscriptions', () => {
 
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: futureDate1.toISOString(),
@@ -243,7 +251,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
@@ -257,7 +266,7 @@ describe('subscriptions', () => {
     it('should handle null current_period_end', async () => {
       const mockSelect = vi.fn().mockReturnThis();
       const mockEq = vi.fn().mockReturnThis();
-      const mockOrder = vi.fn().mockResolvedValue({
+      const mockLimit = vi.fn().mockResolvedValue({
         data: [
           {
             current_period_end: null,
@@ -270,7 +279,8 @@ describe('subscriptions', () => {
       mockFrom.mockReturnValue({
         select: mockSelect,
         eq: mockEq,
-        order: mockOrder,
+        order: vi.fn().mockReturnThis(),
+        limit: mockLimit,
       });
 
       const result = await getSubscriptionState('user-123');
