@@ -128,8 +128,14 @@ export default function HeroSection() {
                     <p className="mt-3 text-base leading-relaxed text-green-50 sm:mt-4 sm:text-lg">
                         {t('descripcion')}
                     </p>
+                    <Link
+                        href="/guia-rapida"
+                        className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-green-100 px-4 text-center font-bold text-green-950 hover:bg-white"
+                    >
+                        {t('guia_nav')}
+                    </Link>
                     {authChecked && !session && (
-                        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
                             <Link href="/registro" className="flex min-h-12 items-center justify-center rounded-xl bg-green-100 px-4 text-center font-bold text-green-950 hover:bg-white">
                                     {t('registrate')}
                                 </Link>

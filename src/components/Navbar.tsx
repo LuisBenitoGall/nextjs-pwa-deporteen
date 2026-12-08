@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
+    BookOpen,
     Home,
     Images,
     Mail,
@@ -292,6 +293,7 @@ export default function Navbar({
 
     const navLinks = [
         { href: '/', label: t('inicio') || 'Inicio' },
+        { href: '/guia-rapida', label: t('guia_nav') || 'Guía rápida' },
         { href: '/contacto', label: t('contacto') || 'Contacto' },
     ];
 
@@ -541,6 +543,18 @@ export default function Navbar({
                                     >
                                         <Home className="h-4 w-4" aria-hidden="true" />
                                         {t('inicio') || 'Inicio'}
+                                    </Link>
+                                </li>
+
+                                {/* Guía rápida */}
+                                <li>
+                                    <Link
+                                        href="/guia-rapida"
+                                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-green-50 dark:text-zinc-200 dark:hover:bg-emerald-900/30"
+                                        onClick={() => setMobileOpen(false)}
+                                    >
+                                        <BookOpen className="h-4 w-4" aria-hidden="true" />
+                                        {t('guia_nav') || 'Guía rápida'}
                                     </Link>
                                 </li>
 

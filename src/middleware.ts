@@ -39,7 +39,7 @@ function applySecurityHeaders(res: NextResponse, nonce: string) {
 
 /** Rutas públicas donde no hace falta Auth/DB en el edge (el layout RSC sigue pudiendo leer sesión). */
 function isAuthOptionalPublicPath(pathname: string): boolean {
-  if (pathname === '/' || pathname === '/contacto') return true;
+  if (pathname === '/' || pathname === '/contacto' || pathname === '/guia-rapida') return true;
   if (pathname.startsWith('/legal')) return true;
   if (pathname.startsWith('/auth/')) return true;
   if (pathname === '/forgot-password') return true;

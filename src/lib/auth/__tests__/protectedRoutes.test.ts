@@ -11,5 +11,6 @@ describe('isProtectedAppPath', () => {
     expect(isProtectedAppPath('/')).toBe(false);
     expect(isProtectedAppPath('/login')).toBe(false);
     expect(isProtectedAppPath('/legal/privacidad')).toBe(false);
+    expect(isProtectedAppPath('/guia-rapida')).toBe(false);
   });
 });
